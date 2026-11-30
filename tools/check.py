@@ -187,21 +187,32 @@ window.addEventListener('load', () => {
     document.getElementById('allBtn').click();
     document.getElementById('pen').click();
     setTimeout(() => {
-      const lines = document.getElementById('boardLines').children.length;
-      const c = document.getElementById('canvas');
-      const layer = document.getElementById('penLayer');
-      document.title = 'PROBE:' + JSON.stringify({
-        penOn: layer.classList.contains('visible'),
-        penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
-        lines,
-        errors: window.__errors,
-        canvas: [c.width, c.height],
-        scene: typeof SCENE !== 'undefined' ? [SCENE.w, SCENE.h, SCENE.s, SCENE.dpr] : null,
-        docH: document.documentElement.scrollHeight,
-        innerH: window.innerHeight,
-        cardH: document.getElementById('boardCard').getBoundingClientRect().height
-      });
-    }, 250);
+      document.querySelector('[data-ink-tool="pen"]').click();
+      setTimeout(() => {
+        const lines = document.getElementById('boardLines').children.length;
+        const c = document.getElementById('canvas');
+        const layer = document.getElementById('penLayer');
+        const tb = document.getElementById('inkToolbar');
+        const tr = tb.getBoundingClientRect();
+        const sub = document.getElementById('inkSubMenu');
+        const toolBtn = tb.querySelector('[data-ink-tool="pen"]');
+        const tbr = toolBtn.getBoundingClientRect();
+        document.title = 'PROBE:' + JSON.stringify({
+          penOn: layer.classList.contains('visible'),
+          penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
+          dock: [Math.round(tr.width), Math.round(tr.height)],
+          dockToolInside: tbr.left >= tr.left - 1 && tbr.right <= tr.right + 1 && tbr.height > 20,
+          submenu: [Math.round(sub.getBoundingClientRect().width), Math.round(sub.getBoundingClientRect().height)],
+          lines,
+          errors: window.__errors,
+          canvas: [c.width, c.height],
+          scene: typeof SCENE !== 'undefined' ? [SCENE.w, SCENE.h, SCENE.s, SCENE.dpr] : null,
+          docH: document.documentElement.scrollHeight,
+          innerH: window.innerHeight,
+          cardH: document.getElementById('boardCard').getBoundingClientRect().height
+        });
+      }, 200);
+    }, 300);
   }, 100);
 });
 </script>
@@ -238,13 +249,17 @@ window.addEventListener('load', () => {
         and data["canvas"][1] > 0
         and data["penOn"]
         and data["penToolbar"]
+        and data["dock"][0] > 380 and 50 <= data["dock"][1] <= 90   # 单排横条，未被裁成空白条
+        and data["dockToolInside"]
+        and data["submenu"][1] > 20 and data["submenu"][0] > 200    # 二级调色菜单正常弹出
         and fill >= 0.98          # 页面纵向铺满视口，不留大片空白
         and data["cardH"] >= data["innerH"] * 0.6
     )
     detail = (
         f"板书 {data['lines']} 行，画布 {data['canvas'][0]}×{data['canvas'][1]}，"
         f"页面/视口高 {data['docH']}/{data['innerH']}（{fill:.0%}），"
-        f"板书卡 {data['cardH']:.0f}px，批注层 {'已开' if data['penOn'] else '未开'}，"
+        f"板书卡 {data['cardH']:.0f}px，批注坞 {data['dock'][0]}×{data['dock'][1]}，"
+        f"调色菜单 {data['submenu'][0]}×{data['submenu'][1]}，"
         f"console error {len(data['errors'])} 条"
     )
     if data["errors"]:

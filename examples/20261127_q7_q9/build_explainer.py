@@ -463,6 +463,135 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     #penLayer.enabled { pointer-events: auto; }
     body #inkToolbar, body #inkToolbar.ink-floating, #inkBubble { z-index: 950 !important; }
     __ORIG_INK_CSS__
+
+    /* ================= 批注悬浮坞：工具条皮肤与二级菜单布局兜底 =================
+       批注库只负责 DOM 装配与笔迹渲染，悬浮坞的 flex 布局、按钮皮肤与
+       #inkSubMenu 定位必须由宿主页提供；缺任意一项都会出现“空白圆角条”
+       （按钮竖向堆叠后被 max-height:64px 裁掉）或“调色板面板撑爆工具栏”。 */
+    html body #inkToolbar.ink-floating {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      width: auto !important;
+      height: auto !important;
+      min-height: 60px;
+      max-height: none !important;
+      overflow: visible;
+      padding: 7px 10px !important;
+    }
+    html body #inkToolbar.ink-floating .ink-float-head {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 6px;
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+    html body #inkToolbar.ink-floating #inkDrag { flex: none; color: #64748b; }
+    html body #inkToolbar.ink-floating #inkDrag > span:not(.ink-grip) { display: none; }
+    html body #inkToolbar.ink-floating #inkDrag .ink-grip { font-size: 18px; line-height: 1; }
+    html body #inkToolbar.ink-floating .ink-group,
+    html body #inkToolbar.ink-floating .ink-group:first-of-type,
+    html body #inkToolbar.ink-floating .ink-group:has([data-ink-tool]) {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      grid-template-columns: none;
+      align-items: center;
+      gap: 7px;
+      width: auto;
+    }
+    html body #inkToolbar.ink-floating .ink-divider { display: none; }
+    html body #inkToolbar.ink-floating > label,
+    html body #inkToolbar.ink-floating #inkMode,
+    html body #inkToolbar.ink-floating #inkMore,
+    html body #inkToolbar.ink-floating #inkClose { display: none !important; }
+    html body #inkToolbar.ink-floating button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      padding: 0;
+      background: #fff;
+      border: 1px solid #d2dce8;
+      color: #22314a;
+      cursor: pointer;
+    }
+    html body #inkToolbar.ink-floating button:hover { background: #eef2f7; }
+    html body #inkToolbar.ink-floating button.selected { background: #e4eef4; border-color: #7faab6; color: #246873; }
+    html body #inkToolbar.ink-floating button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.1; }
+    html body #inkToolbar.ink-floating .ink-float-head button { width: 30px; height: 30px; background: #edf2f7; border: 0; border-radius: 8px; }
+    html body #inkToolbar.ink-floating .ink-float-head button svg { width: 18px; height: 18px; }
+    html body #inkToolbar.ink-floating [data-ink-tool] { position: relative; }
+    html body #inkToolbar.ink-floating .ink-tool-color-bar { position: absolute; display: block; }
+    html body #inkToolbar.ink-floating .ink-tool-caret { position: absolute; }
+    /* 二级胶囊菜单：#inkSubMenu 在 DOM 中是普通 div，缺定位样式会占满整行并撑爆悬浮坞 */
+    html body #inkToolbar.ink-floating #inkSubMenu {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: var(--dock-arrow-x, 50%);
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 34, 52, .94);
+      border: 1.5px solid rgba(255, 255, 255, .55);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, .38);
+      width: max-content;
+      max-width: min(92vw, 900px);
+      color: #fff;
+      z-index: 30;
+    }
+    html body #inkToolbar.ink-floating #inkSubMenu.palette-open { display: flex; }
+    html body #inkToolbar.ink-floating #inkSubMenu.flip-down { bottom: auto; top: calc(100% + 12px); }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-presets,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-stroke-presets,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-palette { display: flex; align-items: center; gap: 7px; }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-presets { display: none; }
+    html body #inkToolbar.ink-floating #inkSubMenu.shape-mode .ink-shape-presets { display: flex; }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-sub-divider { width: 1px; height: 24px; background: rgba(255, 255, 255, .2); }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-btn,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-stroke-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 11px;
+      background: transparent;
+      border: 1.5px solid transparent;
+      color: rgba(255, 255, 255, .9);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-btn:hover,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-stroke-btn:hover { background: rgba(255, 255, 255, .14); }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-btn.selected,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-stroke-btn.selected { background: rgba(56, 189, 248, .28); border-color: #7dd3fc; color: #fff; }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-shape-btn svg,
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-stroke-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.1; }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-swatch { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .75); background: var(--swatch); }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-swatch.selected { box-shadow: 0 0 0 2px #7dd3fc; }
+    html body #inkToolbar.ink-floating #inkSubMenu #inkCustomColor { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .65); background: transparent; }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-custom-plus {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .16);
+      border: 1.5px dashed rgba(255, 255, 255, .7);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    html body #inkToolbar.ink-floating #inkSubMenu .ink-custom-plus svg { width: 14px; height: 14px; }
   </style>
 </head>
 <body>
@@ -536,7 +665,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <section id="inkToolbar" aria-label="课堂批注工具" hidden>
     <div class="ink-group">
       <button data-ink-tool="pen" title="随速度或触控笔压力变化">钢笔</button>
-      <button data-ink-tool="marker">签字笔</button>
       <button data-ink-tool="highlight">荧光笔</button>
       <button data-ink-tool="eraser">橡皮擦</button>
     </div>
@@ -1699,6 +1827,9 @@ __ANNOTATION_COMPONENTS_JS__
       const toolbar = $q('#inkToolbar');
       window.InkAnnotationLayer.injectStyles();
       window.InkAnnotationLayer.upgradeToolbarDOM(toolbar);
+      /* 本页统一使用“紧凑横排工具条 + 二级胶囊菜单”皮肤：
+         去掉库内附带的 ink-simple 竖排小轨道类，避免两套皮肤互相抢宽度/高度。 */
+      toolbar.classList.remove('ink-simple');
       const more = $q('#inkMore');
       const bubble = document.createElement('button');
       bubble.id = 'inkBubble'; bubble.type = 'button'; bubble.hidden = true;
@@ -1734,7 +1865,7 @@ __ANNOTATION_COMPONENTS_JS__
       };
       const unfold = () => {
         const r = bubble.getBoundingClientRect();
-        folded = false; toolbar.classList.add('ink-simple');
+        folded = false;
         if (more) { more.textContent = '设置'; more.setAttribute('aria-expanded', 'false'); }
         toolbar.hidden = false;
         setPosition(toolbar, r.right - toolbar.getBoundingClientRect().width, r.top);
@@ -1743,13 +1874,13 @@ __ANNOTATION_COMPONENTS_JS__
       $q('#inkFold').onclick = fold;
       $q('#inkExit').onclick = () => setPenMode(false);
       if (more) {
+        /* 兼容旧入口：设置按钮改为开关“二级胶囊菜单”（形状/粗细/配色），不再切换皮肤 */
         more.onclick = () => {
-          const r = toolbar.getBoundingClientRect();
-          const simple = toolbar.classList.toggle('ink-simple');
-          more.textContent = simple ? '设置' : '返回工具条';
-          more.setAttribute('aria-expanded', String(!simple));
-          setPosition(toolbar, r.right - toolbar.getBoundingClientRect().width, r.top);
-          sync();
+          const sub = document.getElementById('inkSubMenu');
+          if (!sub) return;
+          const open = sub.classList.toggle('palette-open');
+          more.setAttribute('aria-expanded', String(open));
+          window.InkAnnotationLayer.syncSubMenuDock?.();
         };
       }
       const originalSetPenMode = setPenMode;
