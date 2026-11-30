@@ -27,6 +27,8 @@ math-problem-explainer/
 ├── layers/
 │   ├── annotation_components.js              # 黑板批注与 8 种数学尺规作图组件库
 │   └── ink_floating.css                      # Goodnotes 浮动批注坞与悬浮球样式
+├── tools/
+│   └── check.py                              # 交付自检（可复现 / 单文件 / JS 语法 / 无头浏览器冒烟）
 └── examples/
     └── 20261127_q7_q9/
         ├── build_explainer.py                # 示例构建脚本（第7题(2)② & 第9题）
@@ -40,3 +42,18 @@ python3 examples/20261127_q7_q9/build_explainer.py
 ```
 
 生成的 `第7题与第9题_试题精讲.html` 为零外部依赖的单文件 HTML，双击即可在任意浏览器中离线打开使用。
+
+## 大屏适配与画质
+
+- **字号随屏放大**：板书 `clamp(19px, 1.36vw, 46px)`，1080p 约 26px、4K 约 46px；`clamp()` 上界按 1080p 目标字号 ×2 给足。
+- **纵向铺满**：`body` 纵向 flex + `.stage-grid{flex:1}`，板书卡与图区等高吃掉剩余视口高度，页面底部不留大片空白。
+- **画布高清**：backing store 为 `CSS 尺寸 × devicePixelRatio`（≤3），逻辑坐标系固定 `880×600` 基准（`s = cssW/880`），画布内字号/角弧/顶点半径统一经 `F(px)` 等比放大——4K 投影下图形与标注一起变大且不发虚。
+- **全屏画布避让**：`--topbar-h` 由 JS 实测顶栏高度并同步，顶栏换行时 `⤢ 大图` 也不会压住顶栏。
+
+## 交付自检
+
+```bash
+python3 tools/check.py --build
+```
+
+自动校验：产物与脚本可复现、单文件零外链、占位符已替换、内联 JS 过 `node --check`、关键能力存在、无头浏览器打开无 console error 且板书/画布/页面高度正常。全部 `PASS` 才可交付。

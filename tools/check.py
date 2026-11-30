@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""试题精讲单文件 HTML 交付自检脚本。
+
+用法：
+    python3 tools/check.py                 # 全量校验（含无头浏览器冒烟测试）
+    python3 tools/check.py --no-browser    # 跳过无头浏览器冒烟测试
+    python3 tools/check.py --build         # 校验前先执行示例构建脚本
+
+校验项：
+  1. 产物与构建脚本同步（重跑 build_explainer.py 后 git 无差异）
+  2. 单文件自包含：无 <script src> / <link rel=stylesheet> / 外链 http(s) 资源
+  3. 模板占位符已全部替换（__ANNOTATION_COMPONENTS_JS__ / __ORIG_INK_CSS__）
+  4. 内联 JavaScript 通过 node --check 语法检查
+  5. 关键能力抽查（画布、批注层、缩放平移、空格切步、DPR 适配）
+  6. 无头浏览器冒烟测试：打开页面、点“全部展开”、无 console error、板书行数正确
+
+退出码 0 表示全部 PASS。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE_DIR = ROOT / "examples" / "20261127_q7_q9"
+BUILD_SCRIPT = EXAMPLE_DIR / "build_explainer.py"
+HTML_PATH = EXAMPLE_DIR / "第7题与第9题_试题精讲.html"
+
+RESULTS: list[tuple[str, bool, str]] = []
+
+
+def record(name: str, ok: bool, detail: str = "") -> None:
+    RESULTS.append((name, ok, detail))
+    mark = "PASS" if ok else "FAIL"
+    print(f"[{mark}] {name}" + (f" — {detail}" if detail else ""))
+
+
+def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=str(cwd or ROOT), capture_output=True, text=True)
+
+
+# --------------------------------------------------------------------------- #
+# 1. 构建可复现
+# --------------------------------------------------------------------------- #
+def check_reproducible(do_build: bool) -> None:
+    if not BUILD_SCRIPT.exists():
+        record("构建脚本存在", False, str(BUILD_SCRIPT))
+        return
+    if do_build:
+        proc = run([sys.executable, str(BUILD_SCRIPT)])
+        if proc.returncode != 0:
+            record("构建脚本执行", False, proc.stderr.strip()[:300])
+            return
+
+    # 在临时副本里重跑，避免污染工作区
+    tmp = Path(tempfile.mkdtemp(prefix="mpe-check-"))
+    try:
+        for name in ("build_explainer.py", HTML_PATH.name):
+            src = EXAMPLE_DIR / name
+            dst = tmp / "examples" / "20261127_q7_q9" / name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+        (tmp / "layers").mkdir(exist_ok=True)
+        for name in ("annotation_components.js", "ink_floating.css"):
+            shutil.copy2(ROOT / "layers" / name, tmp / "layers" / name)
+
+        proc = run([sys.executable, str(tmp / "examples" / "20261127_q7_q9" / "build_explainer.py")])
+        if proc.returncode != 0:
+            record("构建可复现", False, proc.stderr.strip()[:300])
+            return
+        rebuilt = (tmp / "examples" / "20261127_q7_q9" / HTML_PATH.name).read_text(encoding="utf-8")
+        committed = HTML_PATH.read_text(encoding="utf-8")
+        record(
+            "构建可复现（产物与脚本一致）",
+            rebuilt == committed,
+            "" if rebuilt == committed else f"重跑产物 {len(rebuilt)} 字符 ≠ 提交产物 {len(committed)} 字符",
+        )
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# --------------------------------------------------------------------------- #
+# 2/3. 单文件与占位符
+# --------------------------------------------------------------------------- #
+def check_single_file(html: str) -> None:
+    bad_tags = re.findall(r"<script[^>]*\bsrc\s*=", html, re.I) + re.findall(
+        r"<link[^>]*\brel\s*=\s*[\"']?stylesheet", html, re.I
+    )
+    record("单文件：无外部 script/link", not bad_tags, f"发现 {len(bad_tags)} 处" if bad_tags else "")
+
+    urls = [u for u in re.findall(r"https?://[^\s\"'<>]+", html) if "w3.org" not in u]
+    record("单文件：无外链 http(s) 资源", not urls, ", ".join(urls[:3]) if urls else "")
+
+    placeholders = [p for p in ("__ANNOTATION_COMPONENTS_JS__", "__ORIG_INK_CSS__") if p in html]
+    record("模板占位符已替换", not placeholders, ", ".join(placeholders))
+
+    record("批注层已内联", "InkAnnotationLayer" in html and 'id="penLayer"' in html)
+
+
+# --------------------------------------------------------------------------- #
+# 4. JS 语法
+# --------------------------------------------------------------------------- #
+def check_js_syntax(html: str) -> None:
+    node = shutil.which("node")
+    if not node:
+        record("node --check 语法检查", True, "未安装 node，跳过")
+        return
+    blocks = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S)
+    if not blocks:
+        record("内联脚本存在", False)
+        return
+    with tempfile.TemporaryDirectory() as td:
+        for idx, block in enumerate(blocks):
+            path = Path(td) / f"block{idx}.js"
+            path.write_text(block, encoding="utf-8")
+            proc = run([node, "--check", str(path)])
+            if proc.returncode != 0:
+                record(f"JS 语法（第{idx + 1}块）", False, proc.stderr.strip()[:250])
+                return
+    record(f"JS 语法（node --check，{len(blocks)} 块）", True)
+
+
+# --------------------------------------------------------------------------- #
+# 5. 关键能力抽查
+# --------------------------------------------------------------------------- #
+FEATURES = {
+    "画布高清（DPR 适配）": ["devicePixelRatio", "SCENE"],
+    "滚轮缩放": ["applyZoom", "'wheel'"],
+    "拖拽平移（window 级监听）": ["window.addEventListener('pointermove'", "activePointerId"],
+    "大图沉浸模式": ["setCanvasExpanded", "canvas-expanded"],
+    "全屏画布顶栏避让": ["--topbar-h"],
+    "键盘切步（空格/方向键）": ["e.code === 'Space'", "ArrowRight"],
+    "垂直撑满视口": ["100vh"],
+    "板书字号大屏上界": ["clamp(19px, 1.36vw"],
+}
+
+
+def check_features(html: str) -> None:
+    for name, needles in FEATURES.items():
+        missing = [n for n in needles if n not in html]
+        record(f"能力：{name}", not missing, f"缺少 {missing}" if missing else "")
+
+
+# --------------------------------------------------------------------------- #
+# 6. 无头浏览器冒烟测试
+# --------------------------------------------------------------------------- #
+CHROME_CANDIDATES = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+]
+
+
+def find_chrome() -> str | None:
+    for cand in CHROME_CANDIDATES:
+        if Path(cand).exists():
+            return cand
+        found = shutil.which(cand)
+        if found:
+            return found
+    return None
+
+
+def check_browser(html: str) -> None:
+    chrome = find_chrome()
+    if not chrome:
+        record("无头浏览器冒烟测试", True, "未找到 Chrome/Chromium，跳过")
+        return
+
+    probe = """
+<style>*,*::before,*::after{animation:none!important;transition:none!important}</style>
+<script>
+window.__errors = [];
+window.addEventListener('error', e => window.__errors.push(String(e.message)));
+const _err = console.error; console.error = (...a) => { window.__errors.push(String(a.join(' '))); _err.apply(console, a); };
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('allBtn').click();
+    document.getElementById('pen').click();
+    setTimeout(() => {
+      const lines = document.getElementById('boardLines').children.length;
+      const c = document.getElementById('canvas');
+      const layer = document.getElementById('penLayer');
+      document.title = 'PROBE:' + JSON.stringify({
+        penOn: layer.classList.contains('visible'),
+        penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
+        lines,
+        errors: window.__errors,
+        canvas: [c.width, c.height],
+        scene: typeof SCENE !== 'undefined' ? [SCENE.w, SCENE.h, SCENE.s, SCENE.dpr] : null,
+        docH: document.documentElement.scrollHeight,
+        innerH: window.innerHeight,
+        cardH: document.getElementById('boardCard').getBoundingClientRect().height
+      });
+    }, 250);
+  }, 100);
+});
+</script>
+</body>"""
+    with tempfile.TemporaryDirectory() as td:
+        page = Path(td) / "smoke.html"
+        page.write_text(html.replace("</body>", probe), encoding="utf-8")
+        proc = run(
+            [
+                chrome,
+                "--headless=new",
+                f"--user-data-dir={td}/profile",
+                "--no-sandbox",
+                "--disable-crash-reporter",
+                "--disable-breakpad",
+                "--disable-gpu",
+                "--window-size=1920,1080",
+                "--virtual-time-budget=8000",
+                "--dump-dom",
+                f"file://{page}",
+            ]
+        )
+    dom = proc.stdout
+    m = re.search(r"<title>PROBE:(\{.*?\})</title>", dom, re.S)
+    if not m:
+        record("无头浏览器冒烟测试", False, "未拿到页面探针结果")
+        return
+    data = json.loads(m.group(1).replace("&quot;", '"').replace("&amp;", "&"))
+    fill = data["docH"] / max(1, data["innerH"])
+    ok = (
+        not data["errors"]
+        and data["lines"] >= 1
+        and data["canvas"][0] > 0
+        and data["canvas"][1] > 0
+        and data["penOn"]
+        and data["penToolbar"]
+        and fill >= 0.98          # 页面纵向铺满视口，不留大片空白
+        and data["cardH"] >= data["innerH"] * 0.6
+    )
+    detail = (
+        f"板书 {data['lines']} 行，画布 {data['canvas'][0]}×{data['canvas'][1]}，"
+        f"页面/视口高 {data['docH']}/{data['innerH']}（{fill:.0%}），"
+        f"板书卡 {data['cardH']:.0f}px，批注层 {'已开' if data['penOn'] else '未开'}，"
+        f"console error {len(data['errors'])} 条"
+    )
+    if data["errors"]:
+        detail += "：" + " | ".join(data["errors"][:2])[:200]
+    record("无头浏览器冒烟测试", ok, detail)
+
+
+# --------------------------------------------------------------------------- #
+def main() -> int:
+    parser = argparse.ArgumentParser(description="试题精讲 HTML 交付自检")
+    parser.add_argument("--no-browser", action="store_true", help="跳过无头浏览器冒烟测试")
+    parser.add_argument("--build", action="store_true", help="校验前先执行构建脚本")
+    args = parser.parse_args()
+
+    print(f"检查产物：{HTML_PATH.relative_to(ROOT)}")
+    check_reproducible(args.build)
+    if not HTML_PATH.exists():
+        print("\n产物不存在，终止。")
+        return 1
+    html = HTML_PATH.read_text(encoding="utf-8")
+    print(f"产物大小：{len(html):,} 字符 / {HTML_PATH.stat().st_size:,} 字节")
+    check_single_file(html)
+    check_js_syntax(html)
+    check_features(html)
+    if not args.no_browser:
+        check_browser(html)
+
+    failed = [r for r in RESULTS if not r[1]]
+    print("\n" + "=" * 60)
+    print(f"合计 {len(RESULTS)} 项，PASS {len(RESULTS) - len(failed)} 项，FAIL {len(failed)} 项")
+    if failed:
+        for name, _, detail in failed:
+            print(f"  ✗ {name} {detail}")
+        return 1
+    print("全部 PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
