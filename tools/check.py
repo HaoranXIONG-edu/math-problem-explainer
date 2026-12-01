@@ -93,7 +93,9 @@ def check_single_file(html: str) -> None:
     )
     record("单文件：无外部 script/link", not bad_tags, f"发现 {len(bad_tags)} 处" if bad_tags else "")
 
-    urls = [u for u in re.findall(r"https?://[^\s\"'<>]+", html) if "w3.org" not in u]
+    # 只看“会加载的资源”：注释里的许可链接、SVG 命名空间不算外链
+    without_comments = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    urls = [u for u in re.findall(r"https?://[^\s\"'<>]+", without_comments) if "w3.org" not in u]
     record("单文件：无外链 http(s) 资源", not urls, ", ".join(urls[:3]) if urls else "")
 
     placeholders = [p for p in ("__ANNOTATION_COMPONENTS_JS__", "__ORIG_INK_CSS__") if p in html]
