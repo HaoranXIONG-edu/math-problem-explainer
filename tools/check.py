@@ -193,6 +193,23 @@ def check_typography(html: str) -> None:
     record("用语：无口语化禁词", ok_slang)
 
 
+def check_step_count() -> None:
+    """答题规范：单问板书 3~5 步（合并同链变形，避免碎步与跳步）。"""
+    src = (ROOT / "examples" / "20261127_q7_q9" / "build_explainer.py").read_text(encoding="utf-8")
+    data = src[src.index("const DATA = {"):src.index("function stopQ7Anim")]
+    tabs = ("q7", "q9_1", "q9_2_1", "q9_2_2", "q9_3_0", "q9_3_1", "q9_3_2")
+    problems, total = [], 0
+    for tab in tabs:
+        i = data.index(f"      {tab}: {{")
+        j = data.index("steps: [", i)
+        k = data.index("\n        ]", j)
+        n = len(re.findall(r"`[^`]*`", data[j:k]))
+        total += n
+        if not 3 <= n <= 5:
+            problems.append(f"{tab}={n}")
+    record("板书：每问 3~5 步（答题规范）", not problems, f"合计 {total} 步" + ("，" + ",".join(problems) if problems else ""))
+
+
 def check_font_coverage(html: str) -> None:
     """可选：装了 fontTools 时，验证内嵌子集覆盖页面全部非 ASCII 字符。"""
     try:
@@ -431,6 +448,7 @@ def main() -> int:
     check_single_file(html)
     check_js_syntax(html)
     check_typography(html)
+    check_step_count()
     check_font_coverage(html)
     check_features(html)
     if not args.no_browser:
