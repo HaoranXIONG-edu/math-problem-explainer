@@ -22,10 +22,14 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* 表单控件默认不继承字体，这里统一成宋体/Times，避免工具栏出现黑体 */
+    button, input, select, textarea, output { font-family: inherit; }
+
     html, body {
       width: 100%;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      /* 中文正体宋体、数字/字母/运算符 Times New Roman 正体（全局规范） */
+      font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
@@ -253,6 +257,16 @@
       font-weight: 700;
     }
     .math-rm { font-family: "Times New Roman", Times, serif; font-style: normal; }
+    /* 下标 f₁/f₂：Times 正体小字，避免 Unicode 下标字符落到宋体全角字形造成空隙 */
+    sub {
+      font-family: "Times New Roman", Times, serif;
+      font-style: normal;
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      top: 0.34em;
+      vertical-align: baseline;
+    }
     .fraction {
       display: inline-flex;
       flex-direction: column;
@@ -607,6 +621,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
        #inkSubMenu 定位必须由宿主页提供；缺任意一项都会出现“空白圆角条”
        （按钮竖向堆叠后被 max-height:64px 裁掉）或“调色板面板撑爆工具栏”。 */
     html body #inkToolbar.ink-floating {
+      font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", serif;
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
@@ -2085,25 +2100,25 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       q7: {
         stem: `<span class="stem-tag">第7题(2)②</span>小锟想试试“篮板球”（篮球过最高点后落下撞击篮板<var>BC</var>，反弹后进入球筐，篮筐边缘与篮板之间的距离忽略不计）。已知篮球直径为<span class="math-rm">0.24m</span>，篮筐直径<var>AB</var>为<span class="math-rm">0.44m</span>，小锟在原来投篮位置往前移动距离<var>s</var>米（运动轨迹往右平移<var>s</var>），想要篮球经篮板反弹一次后不碰到篮筐直接进球，求<var>s</var>的取值范围。（前问已知：原轨迹<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>)²+<span class="math-rm">3.3</span>，篮筐中心(<span class="math-rm">3</span>,<span class="math-rm">2.9</span>)）`,
         views: [
-          { id: 'zoom', label: '🔍 篮筐特写(r=0.12m)' },
+          { id: 'zoom', label: '🔍 篮筐特写(<var>r</var>=0.12m)' },
           { id: 'full', label: '🏀 全景轨迹' }
         ],
         slider: {
           min: 0, max: 0.50, step: 0.01, val: () => sVal,
           presets: [
-            { v: 0.05, label: '太靠后 (0.05m)' },
-            { v: 0.20, label: '最佳空心 (0.20m)' },
-            { v: 0.40, label: '太靠前 (0.40m)' }
+            { v: 0.05, label: '太靠后(0.05m)' },
+            { v: 0.20, label: '最佳空心(0.20m)' },
+            { v: 0.40, label: '太靠前(0.40m)' }
           ],
           hasPlay: true
         },
         steps: [
-          `①由第(1)问知原抛物线为<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>)²+<span class="math-rm">3.3</span>，往前移动<var>s</var>米（向右平移<var>s</var>个单位），得撞板前球心轨迹<var>f</var>₂：<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>-<var>s</var>)²+<span class="math-rm">3.3</span>；`,
+          `①由第(1)问知原抛物线为<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>)²+<span class="math-rm">3.3</span>，往前移动<var>s</var>米（向右平移<var>s</var>个单位），得撞板前球心轨迹<var>f</var><sub>2</sub>：<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>-<var>s</var>)²+<span class="math-rm">3.3</span>；`,
           `②∵篮筐中心在(<span class="math-rm">3</span>,<span class="math-rm">2.9</span>)，篮筐直径<var>AB</var>=<span class="math-rm">0.44m</span>（半径<span class="math-rm">0.22m</span>），且右缘<var>B</var>紧贴篮板<var>BC</var>，∴左缘<var>A</var>在<var>x</var>=<span class="math-rm">2.78</span>，篮板<var>BC</var>在直线<var>x</var>=<span class="math-rm">3</span>+<span class="fraction"><span class="num">0.44</span><span class="den">2</span></span>=<span class="math-rm">3.22</span>；`,
           `③∵篮球直径为<span class="math-rm">0.24m</span>（半径<span class="math-rm">0.12m</span>），当球面撞击篮板<var>x</var>=<span class="math-rm">3.22</span>时，球心在篮板左侧<span class="math-rm">0.12m</span>处，∴撞板前后轨迹关于直线<var>x</var>=<span class="math-rm">3.22</span>-<span class="math-rm">0.12</span>=<span class="math-rm">3.1</span>对称；`,
-          `④<var>f</var>₂顶点横坐标为<span class="math-rm">2</span>+<var>s</var>，关于<var>x</var>=<span class="math-rm">3.1</span>对称得<var>f</var>₁新顶点横坐标为<span class="math-rm">2</span>×<span class="math-rm">3.1</span>-(<span class="math-rm">2</span>+<var>s</var>)=<span class="math-rm">4.2</span>-<var>s</span>，∴撞板后轨迹<var>f</var>₁：<var>y</var>=-<span class="math-rm">0.4</span>(<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>)²+<span class="math-rm">3.3</span>；`,
+          `④<var>f</var><sub>2</sub>顶点横坐标为<span class="math-rm">2</span>+<var>s</var>，关于<var>x</var>=<span class="math-rm">3.1</span>对称得<var>f</var><sub>1</sub>新顶点横坐标为<span class="math-rm">2</span>×<span class="math-rm">3.1</span>-(<span class="math-rm">2</span>+<var>s</var>)=<span class="math-rm">4.2</span>-<var>s</span>，∴撞板后轨迹<var>f</var><sub>1</sub>：<var>y</var>=-<span class="math-rm">0.4</span>(<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>)²+<span class="math-rm">3.3</span>；`,
           `⑤篮筐高度<var>y</var>=<span class="math-rm">2.9</span>，要不碰左右框直接进球，球心需距左缘<var>A</var>、右缘<var>B</var>均大于半径<span class="math-rm">0.12m</span>，即<span class="math-rm">2.78+0.12&lt;</span><var>x</var><span class="math-rm">&lt;3.22-0.12</span>⇒<span class="math-rm">2.9&lt;</span><var>x</var><span class="math-rm">&lt;3.1</span>；`,
-          `⑥令<var>y</var>=<span class="math-rm">2.9</span>代入<var>f</var>₁得(<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>)²=<span class="math-rm">1</span>，因球向左下方落入（<var>x</var>&lt;<span class="math-rm">4.2</span>-<var>s</span>），取<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>=<span class="math-rm">1</span>即<var>s</var>=<span class="math-rm">3.2</span>-<var>x</span>，将<var>x</var>=<span class="math-rm">2.9</span>、<span class="math-rm">3.1</span>代入得<var>s</var>=<span class="math-rm">0.3</span>、<span class="math-rm">0.1</span>，故<span class="math-rm">0.1&lt;</span><var>s</var><span class="math-rm">&lt;0.3</span>。`
+          `⑥令<var>y</var>=<span class="math-rm">2.9</span>代入<var>f</var><sub>1</sub>得(<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>)²=<span class="math-rm">1</span>，因球向左下方落入（<var>x</var>&lt;<span class="math-rm">4.2</span>-<var>s</span>），取<span class="math-rm">4.2</span>-<var>x</var>-<var>s</var>=<span class="math-rm">1</span>即<var>s</var>=<span class="math-rm">3.2</span>-<var>x</span>，将<var>x</var>=<span class="math-rm">2.9</span>、<span class="math-rm">3.1</span>代入得<var>s</var>=<span class="math-rm">0.3</span>、<span class="math-rm">0.1</span>，故<span class="math-rm">0.1&lt;</span><var>s</var><span class="math-rm">&lt;0.3</span>。`
         ]
       },
       q9_1: {
@@ -2125,8 +2140,8 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
         steps: [
           `①∵∠<var>ADC</var>=<span class="math-rm">90°</span>且<var>AD</var>=<var>CD</var>，∴△<var>ADC</var>为等腰直角三角形，∠<var>DAC</var>=∠<var>DCA</var>=<span class="math-rm">45°</span>；`,
           `②又∠<var>ADC</var>+∠<var>ABC</var>=<span class="math-rm">180°</span>，仿(1)作双垂线可证<var>BD</var>平分∠<var>ABC</var>，∴∠<var>ABD</var>=∠<var>CBD</var>=<span class="math-rm">45°</span>；`,
-          `③<b>第一组相似：</b>由∠<var>ABO</var>=∠<var>DCO</var>=<span class="math-rm">45°</span>及对顶角∠<var>2</var>（∠<var>AOB</var>=∠<var>DOC</var>）得△<var>AOB</var>∽△<var>DOC</var>，进而∠<var>1</var>（∠<var>BAO</var>=∠<var>CDO</var>）相等；又∠<var>CBD</var>=∠<var>DCO</var>=<span class="math-rm">45°</span>及公共角∠<var>BDC</var>得△<var>DCB</var>∽△<var>DOC</var>，故<span style="color:#1d4ed8">△<var>AOB</var>∽△<var>DCB</var>∽△<var>DOC</var></span>（对应顶点：<var>A</var>↔<var>D</var>↔<var>D</var>，<var>O</var>↔<var>C</var>↔<var>O</var>，<var>B</var>↔<var>B</var>↔<var>C</var>）；`,
-          `④<b>第二组相似：</b>由∠<var>OAD</var>=∠<var>OBC</var>=<span class="math-rm">45°</span>及对顶角∠<var>4</var>得△<var>AOD</var>∽△<var>BOC</var>，进而∠<var>3</var>（∠<var>ADB</var>=∠<var>BCA</var>）相等；又∠<var>OAD</var>=∠<var>ABD</var>=<span class="math-rm">45°</span>及公共角∠<var>ADB</var>得△<var>AOD</var>∽△<var>BAD</var>，故<span style="color:#16a34a">△<var>AOD</var>∽△<var>BOC</var>∽△<var>BAD</var></span>。`
+          `③<b>第一组相似：</b>由∠<var>ABO</var>=∠<var>DCO</var>=<span class="math-rm">45°</span>及对顶角∠2（∠<var>AOB</var>=∠<var>DOC</var>）得△<var>AOB</var>∽△<var>DOC</var>，进而∠1（∠<var>BAO</var>=∠<var>CDO</var>）相等；又∠<var>CBD</var>=∠<var>DCO</var>=<span class="math-rm">45°</span>及公共角∠<var>BDC</var>得△<var>DCB</var>∽△<var>DOC</var>，故<span style="color:#1d4ed8">△<var>AOB</var>∽△<var>DCB</var>∽△<var>DOC</var></span>（对应顶点：<var>A</var>↔<var>D</var>↔<var>D</var>，<var>O</var>↔<var>C</var>↔<var>O</var>，<var>B</var>↔<var>B</var>↔<var>C</var>）；`,
+          `④<b>第二组相似：</b>由∠<var>OAD</var>=∠<var>OBC</var>=<span class="math-rm">45°</span>及对顶角∠4得△<var>AOD</var>∽△<var>BOC</var>，进而∠3（∠<var>ADB</var>=∠<var>BCA</var>）相等；又∠<var>OAD</var>=∠<var>ABD</var>=<span class="math-rm">45°</span>及公共角∠<var>ADB</var>得△<var>AOD</var>∽△<var>BAD</var>，故<span style="color:#16a34a">△<var>AOD</var>∽△<var>BOC</var>∽△<var>BAD</var></span>。`
         ]
       },
       q9_2_2: {
@@ -2136,8 +2151,8 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
           `①如图，过点<var>D</var>作<var>DE</var>∥<var>BC</var>交<var>AC</var>于点<var>E</var>，作<var>DF</var>⊥<var>AC</var>于点<var>F</var>；`,
           `②在<span class="math-rm">Rt</span>△<var>ABC</var>中，∠<var>ABC</var>=<span class="math-rm">90°</span>，<var>AB</var>=<var>m</var>，<var>BC</var>=<var>n</var>，由勾股定理得<var>AC</var>=<span class="sqrt"><span class="radicand"><var>m</var>²+<var>n</var>²</span></span>；`,
           `③∵∠<var>ADC</var>=<span class="math-rm">90°</span>，<var>AD</var>=<var>CD</var>，<var>DF</var>⊥<var>AC</var>，∴<var>DF</var>为等腰<span class="math-rm">Rt</span>△<var>ADC</var>斜边中线，<var>DF</var>=<span class="fraction"><span class="num">1</span><span class="den">2</span></span><var>AC</var>=<span class="fraction"><span class="num"><span class="sqrt"><span class="radicand"><var>m</var>²+<var>n</var>²</span></span></span><span class="den">2</span></span>；`,
-          `④∵<var>DE</var>∥<var>BC</var>，∴∠<var>DEF</var>=∠<var>ACB</var>（图中∠<var>1</var>），又∠<var>ABC</var>=∠<var>DFE</var>=<span class="math-rm">90°</span>，∴△<var>ABC</var>∽△<var>DFE</var>；`,
-          `⑤由△<var>ABC</var>∽△<var>DFE</var>得<span class="fraction"><span class="num"><var>DE</var></span><span class="den"><var>AC</var></span></span>=<span class="fraction"><span class="num"><var>DF</var></span><span class="den"><var>AB</var></span></span>，代入得<span class="fraction"><span class="num"><var>DE</var></span><span class="den"><span class="sqrt"><span class="radicand"><var>m</var>²+<var>n</var>²</span></span></span></span>=<span class="fraction"><span class="num"><span class="fraction"><span class="num"><span class="sqrt"><span class="radicand"><var>m</var>²+<var>n</var>²</span></span></span><span class="den">2</span></span></span><span class="den"><var>m</var></span></span>，化简得<var>DE</var>=<span class="fraction"><span class="num"><var>m</var>²+<var>n</var>²</span><span class="den">2<var>m</var></span></span>；`,
+          `④∵<var>DE</var>∥<var>BC</var>，∴∠<var>DEF</var>=∠<var>ACB</var>（图中∠1），又∠<var>ABC</var>=∠<var>DFE</var>=<span class="math-rm">90°</span>，∴△<var>ABC</var>∽△<var>DFE</var>；`,
+          `⑤由△<var>ABC</var>∽△<var>DFE</var>得<span class="fraction"><span class="num"><var>DE</var></span><span class="den"><var>AC</var></span></span>=<span class="fraction"><span class="num"><var>DF</var></span><span class="den"><var>AB</var></span></span>，又<var>DF</var>=<span class="fraction"><span class="num">1</span><span class="den">2</span></span><var>AC</var>，∴<var>DE</var>=<span class="fraction"><span class="num"><var>AC</var>²</span><span class="den">2<var>AB</var></span></span>=<span class="fraction"><span class="num"><var>m</var>²+<var>n</var>²</span><span class="den">2<var>m</var></span></span>；`,
           `⑥∵<var>DE</var>∥<var>BC</var>，∴∠<var>DEO</var>=∠<var>BCO</var>，∠<var>EDO</var>=∠<var>CBO</var>，∴△<var>DOE</var>∽△<var>BOC</var>；`,
           `⑦由△<var>DOE</var>∽△<var>BOC</var>得<span class="fraction"><span class="num"><var>OD</var></span><span class="den"><var>OB</var></span></span>=<span class="fraction"><span class="num"><var>DE</var></span><span class="den"><var>BC</var></span></span>=<span class="fraction"><span class="num"><var>m</var>²+<var>n</var>²</span><span class="den">2<var>m</var></span></span>÷<var>n</var>=<span class="fraction"><span class="num"><var>m</var>²+<var>n</var>²</span><span class="den">2<var>mn</var></span></span>。`
         ]
@@ -2150,9 +2165,9 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
         slider: {
           min: 0.50, max: 8.50, step: 0.05, val: () => bpVal,
           presets: [
-            { v: 1.50, label: '情形1 (BP=1.5)' },
-            { v: 4.00, label: '临界 E∈AC (BP=4)' },
-            { v: 6.86, label: '情形2 (BP=48/7)' }
+            { v: 1.50, label: '情形1(<var>BP</var>=1.5)' },
+            { v: 4.00, label: '临界<var>E</var>∈<var>AC</var>(<var>BP</var>=4)' },
+            { v: 6.86, label: '情形2(<var>BP</var>=<span class="fraction"><span class="num">48</span><span class="den">7</span></span>)' }
           ],
           hasPlay: false
         },
@@ -2177,8 +2192,8 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       q9_3_2: {
         stem: `<span class="stem-tag">第9题(3)②·情形2精讲</span>当点<var>E</var>在<var>PF</var>的延长线上（即<var>F</var>在<var>P</var>、<var>E</var>之间）时，<var>EF</var>=<span class="math-rm">5</span>，求<var>BP</var>的长并总结。`,
         views: [
-          { id: 'c2', label: '📐 情形2：E在PF延长线上' },
-          { id: 'c1', label: '📐 对比情形1：E在PF上' }
+          { id: 'c2', label: '📐 情形2：<var>E</var>在<var>PF</var>延长线上' },
+          { id: 'c1', label: '📐 对比情形1：<var>E</var>在<var>PF</var>上' }
         ],
         steps: [
           `①当点<var>E</var>在<var>PF</var>延长线上（<var>F</var>在<var>P</var>、<var>E</var>之间）时，仍有<var>AE</var>=<span class="math-rm">12</span>，<var>EF</var>=<span class="math-rm">5</span>，∠<var>AEF</var>=<span class="math-rm">90°</span>，∴<var>AF</var>=<span class="math-rm">13</span>，<var>CF</var>=<span class="math-rm">2</span>；`,
@@ -2215,7 +2230,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
         statusBadge.classList.remove('show');
         return;
       }
-      statusBadge.textContent = text;
+      statusBadge.innerHTML = text;
       statusBadge.style.color = color;
       statusBadge.style.borderColor = color;
       statusBadge.classList.add('show');
@@ -2303,26 +2318,26 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
 
     function syncSliderUI() {
       if (activeTab === 'q7') {
-        sliderTitle.innerHTML = `前移距离 <var>s</var> = <span style="color:var(--primary)">${sVal.toFixed(2)}</span>m`;
+        sliderTitle.innerHTML = `前移距离<var>s</var>=<span style="color:var(--primary)">${sVal.toFixed(2)}</span>m`;
         const entryX = (3.2 - sVal).toFixed(2);
         if (sVal > 0.1 && sVal < 0.3) {
-          judgeBadge.textContent = `空心入框！(球心x=${entryX}m)`;
+          judgeBadge.innerHTML = `空心入框！(球心<var>x</var>=${entryX}m)`;
           judgeBadge.style.color = 'var(--green)';
         } else {
-          judgeBadge.textContent = sVal <= 0.1 ? `太靠后：碰右框(x=${entryX}m)` : `太靠前：碰左框(x=${entryX}m)`;
+          judgeBadge.innerHTML = sVal <= 0.1 ? `太靠后：碰右框(<var>x</var>=${entryX}m)` : `太靠前：碰左框(<var>x</var>=${entryX}m)`;
           judgeBadge.style.color = 'var(--red)';
         }
         simPresets.querySelectorAll('button[data-v]').forEach(b => b.classList.toggle('active-preset', Math.abs(parseFloat(b.dataset.v) - sVal) < 0.005));
       } else if (activeTab === 'q9_3_0') {
-        sliderTitle.innerHTML = `动点 <var>BP</var> = <span style="color:var(--primary)">${bpVal.toFixed(2)}</span>`;
+        sliderTitle.innerHTML = `动点<var>BP</var>=<span style="color:var(--primary)">${bpVal.toFixed(2)}</span>`;
         if (Math.abs(bpVal - 4.0) <= 0.05) {
-          judgeBadge.textContent = `临界：点E在AC上 (EF=0)`;
+          judgeBadge.innerHTML = `临界：点<var>E</var>在<var>AC</var>上(<var>EF</var>=0)`;
           judgeBadge.style.color = 'var(--purple)';
         } else if (bpVal < 4.0) {
-          judgeBadge.textContent = `情形1：点E在线段PF上`;
+          judgeBadge.innerHTML = `情形1：点<var>E</var>在线段<var>PF</var>上`;
           judgeBadge.style.color = 'var(--primary)';
         } else {
-          judgeBadge.textContent = `情形2：点E在PF延长线上`;
+          judgeBadge.innerHTML = `情形2：点<var>E</var>在<var>PF</var>延长线上`;
           judgeBadge.style.color = 'var(--green)';
         }
         simPresets.querySelectorAll('button[data-v]').forEach(b => b.classList.toggle('active-preset', Math.abs(parseFloat(b.dataset.v) - bpVal) < 0.03));
@@ -2425,6 +2440,33 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       return { scale, toPx: (x, y) => [ox + x * scale, oy - y * scale] };
     }
 
+    /* 画布混排：中文宋体正体、字母变量 Times 斜体、数字/运算符 Times 正体 */
+    const CANVAS_SERIF = '"Times New Roman", "SimSun", "Songti SC", serif';
+    function fontOf(px, italic, weight) {
+      return `${weight || 'bold'}${italic ? ' italic' : ' '} ${px || 15}px ${CANVAS_SERIF}`;
+    }
+    /* 按 run 绘制混排文本（halo 为白描边宽度，先统一描边再填充） */
+    function drawRuns(runs, x, y, align = 'left', halo = 0) {
+      const widths = [], fonts = [];
+      let total = 0;
+      runs.forEach(([t, o = {}]) => {
+        const f = fontOf(o.px, o.italic, o.weight);
+        fonts.push(f); ctx.font = f;
+        const w = ctx.measureText(t).width;
+        widths.push(w); total += w;
+      });
+      const startX = align === 'center' ? x - total / 2 : (align === 'right' ? x - total : x);
+      ctx.textAlign = 'left';
+      if (halo) {
+        let sx = startX;
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = halo;
+        runs.forEach(([t], i) => { if (t) { ctx.font = fonts[i]; ctx.strokeText(t, sx, y); } sx += widths[i]; });
+      }
+      let sx = startX;
+      runs.forEach(([t], i) => { if (t) { ctx.font = fonts[i]; ctx.fillText(t, sx, y); } sx += widths[i]; });
+      return total;
+    }
+
     function drawAngleArc(vp, v, p1, p2, label, color, radius = 30) {
       const kk = F(100) / 100;
       radius = radius * kk;
@@ -2444,7 +2486,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.stroke();
       if (label) {
         const mid = a1 + diff / 2, lr = radius + 16 * kk;
-        ctx.fillStyle = color; ctx.font = `bold ${F(14)}px sans-serif`;
+        ctx.fillStyle = color; ctx.font = fontOf(F(14));
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(label, vx + Math.cos(mid) * lr, vy + Math.sin(mid) * lr);
       }
@@ -2458,11 +2500,13 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       ctx.save(); ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
       if (label) {
-        ctx.font = `italic bold ${F(17)}px "Times New Roman", serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.2 * kk;
-        ctx.strokeText(label, px + dx, py + dy);
-        ctx.fillText(label, px + dx, py + dy);
+        /* 顶点字母用 Times 斜体，随后的坐标数字用正体（如 A(2.78)） */
+        const m = String(label).match(/^([A-Za-z]+)(.*)$/);
+        const runs = m
+          ? [[m[1], { px: F(17), italic: true }], [m[2], { px: F(17) }]]
+          : [[String(label), { px: F(17), italic: true }]];
+        ctx.textBaseline = 'middle';
+        drawRuns(runs, px + dx, py + dy, 'center', 4.2 * kk);
       }
       ctx.restore();
     }
@@ -2492,7 +2536,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       const vp = makeVP(xMin, xMax, yMin, yMax, 44);
 
       ctx.save();
-      ctx.strokeStyle = '#f1f5f9'; ctx.fillStyle = '#94a3b8'; ctx.font = `${F(13)}px sans-serif`;
+      ctx.strokeStyle = '#f1f5f9'; ctx.fillStyle = '#94a3b8'; ctx.font = fontOf(F(13), false, 'normal');
       const step = isZoom ? 0.1 : 0.5;
       for (let x = Math.ceil(xMin / step) * step; x <= xMax + 1e-6; x += step) {
         const [px, py0] = vp.toPx(x, yMin), [, py1] = vp.toPx(x, yMax);
@@ -2512,8 +2556,10 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
 
       drawSeg(vp, [3.22, isZoom ? 2.62 : 2.7], [3.22, isZoom ? 3.42 : 3.65], '#0f172a', isZoom ? 6 : 4.5);
       const [bx, byTop] = vp.toPx(3.22, isZoom ? 3.42 : 3.65);
-      ctx.save(); ctx.fillStyle = '#0f172a'; ctx.font = `bold ${F(14)}px sans-serif`;
-      ctx.fillText('篮板BC(3.22)', bx + 10, byTop + 14); ctx.restore();
+      ctx.save(); ctx.fillStyle = '#0f172a'; ctx.textBaseline = 'alphabetic';
+      drawRuns([['篮板', { px: F(14) }], ['BC', { px: F(14), italic: true }], ['(3.22)', { px: F(14) }]],
+        bx + 10, byTop + 14, 'left');
+      ctx.restore();
 
       drawSeg(vp, [2.78, 2.9], [3.22, 2.9], '#dc2626', isZoom ? 5 : 3.5);
       drawPt(vp, [2.78, 2.9], 'A(2.78)', -38, 4, '#dc2626', 4.5);
@@ -2522,8 +2568,10 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       if (currentStep >= 3) {
         drawSeg(vp, [HIT_X, yMin], [HIT_X, yMax - 0.08], '#7c3aed', 2, [6, 4]);
         const [hx, hy] = vp.toPx(HIT_X, yMax - 0.1);
-        ctx.save(); ctx.fillStyle = '#7c3aed'; ctx.font = `bold ${F(14)}px sans-serif`; ctx.textAlign = 'right';
-        ctx.fillText('对称轴x=3.1', hx - 8, hy + 10); ctx.restore();
+        ctx.save(); ctx.fillStyle = '#7c3aed'; ctx.textBaseline = 'alphabetic';
+        drawRuns([['对称轴', { px: F(14) }], ['x', { px: F(14), italic: true }], ['=3.1', { px: F(14) }]],
+          hx - 8, hy + 10, 'right');
+        ctx.restore();
       }
 
       if (isZoom && currentStep >= 3) {
@@ -2561,9 +2609,8 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
           ctx.setLineDash([5, 4]); ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2.2;
           ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, sy); ctx.stroke();
           ctx.setLineDash([]);
-          ctx.fillStyle = '#3b82f6'; ctx.font = `bold ${F(13)}px sans-serif`;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText('撞板前轨迹延长线（示意）', ex + 8, sy, 210);
+          ctx.fillStyle = '#3b82f6'; ctx.textBaseline = 'middle';
+          drawRuns([['撞板前轨迹延长线（示意）', { px: F(13) }]], ex + 8, sy, 'left');
           ctx.restore();
         }
         ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 3; ctx.beginPath();
@@ -2583,7 +2630,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
             const [cx, cy] = vp.toPx(lx, 2.9), rp = R * vp.scale;
             ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#16a34a'; ctx.fillStyle = 'rgba(22,163,74,0.1)';
             ctx.beginPath(); ctx.arc(cx, cy, rp, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.setLineDash([]); ctx.fillStyle = '#16a34a'; ctx.font = `bold ${F(13)}px sans-serif`; ctx.textAlign = 'center';
+            ctx.setLineDash([]); ctx.fillStyle = '#16a34a'; ctx.font = fontOf(F(13)); ctx.textAlign = 'center';
             /* 两侧标签统一放在圆下方，避免与球心“r=0.12”标注相撞 */
             ctx.fillText(idx === 0 ? '左极限2.9' : '右极限3.1', cx + (idx === 0 ? -7 : 7) * kk, cy + rp + 18 * kk);
             ctx.restore();
@@ -2611,11 +2658,9 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
         const [hx, hy] = vp.toPx(HIT_X, hitY), rp = R * vp.scale;
         const kk = F(100) / 100;
         ctx.save();
-        ctx.font = `bold ${F(13)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const lx = hx + rp * 0.55, ly = hy - rp * 0.62;
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4.5 * kk;
-        ctx.strokeText('r=0.12', lx, ly);
-        ctx.fillStyle = '#7c3aed'; ctx.fillText('r=0.12', lx, ly);
+        ctx.textBaseline = 'middle'; ctx.fillStyle = '#7c3aed';
+        drawRuns([['r', { px: F(13), italic: true }], ['=0.12', { px: F(13) }]], lx, ly, 'center', 4.5 * kk);
         ctx.restore();
       }
     }
@@ -2770,7 +2815,11 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
       drawPt(vp, E, 'E', isCase1 ? -14 : 16, -14, col, 5);
       drawPt(vp, F, 'F', -14, -14, '#ea580c', 5);
 
-      const tag = isCrit ? '临界：E在AC上 (EF=0)' : (isCase1 ? `情形1：E在PF上 (EF=${efLen.toFixed(2)})` : `情形2：E在PF延长线上 (EF=${efLen.toFixed(2)})`);
+      const tag = isCrit
+        ? '临界：<var>E</var>在<var>AC</var>上(<var>EF</var>=0)'
+        : (isCase1
+          ? `情形1：<var>E</var>在<var>PF</var>上(<var>EF</var>=${efLen.toFixed(2)})`
+          : `情形2：<var>E</var>在<var>PF</var>延长线上(<var>EF</var>=${efLen.toFixed(2)})`);
       setStatusBadge(tag, col);
     }
 
@@ -3266,7 +3315,7 @@ body #inkToolbar.ink-floating.ink-simple #inkMore:before{content:'';display:inli
             const chip = document.createElement('button');
             chip.type = 'button';
             chip.className = 'qk-chip' + (src.classList.contains('active-preset') ? ' active' : '');
-            chip.textContent = src.textContent;
+            chip.innerHTML = src.innerHTML;      /* 保留 <var> 斜体与叠置分式 */
             chip.title = src.textContent;
             chip.addEventListener('click', () => {
               src.click();

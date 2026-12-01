@@ -136,7 +136,52 @@ def check_js_syntax(html: str) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# 5. 关键能力抽查
+# 5. 字体与数学排版规范（对齐全局 AGENTS.md）
+# --------------------------------------------------------------------------- #
+SERIF_STACK = '"Times New Roman", "SimSun", "Songti SC"'
+
+
+def check_typography(html: str) -> None:
+    body_rule = re.search(r"html,\s*body\s*\{(.*?)\}", html, re.S)
+    css = body_rule.group(1) if body_rule else ""
+    record(
+        "字体：正文 Times + 宋体（无黑体）",
+        SERIF_STACK in css and "PingFang" not in css and "YaHei" not in css,
+        "body 字体栈缺失或仍含黑体",
+    )
+    record(
+        "字体：表单控件继承正文",
+        "button, input, select, textarea, output { font-family: inherit; }" in html,
+    )
+
+    src = (ROOT / "examples" / "20261127_q7_q9" / "build_explainer.py").read_text(encoding="utf-8")
+    data = src[src.index("const DATA = {"):src.index("function stopQ7Anim")]
+
+    # 去掉已规范的叠置分式后再看是否还有裸写 a/b
+    stripped = data
+    for _ in range(200):
+        nxt = re.sub(r'<span class="fraction">.*?</span></span>', "", stripped, count=1, flags=re.S)
+        if nxt == stripped:
+            break
+        stripped = nxt
+    record("排版：无裸写斜杠分式", not re.findall(r"\d+/\d+", stripped), "发现 " + str(re.findall(r"\d+/\d+", stripped)[:3]))
+
+    plain = re.sub(r"<[^>]+>", "", data).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+    spaced = re.findall(r"[\u4e00-\u9fa5]\s+[A-Za-z0-9]|[A-Za-z0-9]\s+[\u4e00-\u9fa5]", plain)
+    record("排版：中西文零空格", not spaced, "发现 " + str(spaced[:5]))
+
+    var_digits = re.findall(r"<var>[^<]*\d[^<]*</var>", data)
+    record("排版：<var> 只包变量（数字用正体）", not var_digits, "发现 " + str(var_digits[:5]))
+
+    unicode_sub = [ch for ch in "₁₂₃₄" if ch in plain]
+    record("排版：下标用 <sub> 而非 Unicode 下标", not unicode_sub, "发现 " + "".join(unicode_sub))
+
+    ok_slang = all(w not in plain for w in ("秒杀", "秒得", "秒解", "大招"))
+    record("用语：无口语化禁词", ok_slang)
+
+
+# --------------------------------------------------------------------------- #
+# 6. 关键能力抽查
 # --------------------------------------------------------------------------- #
 FEATURES = {
     "画布高清（DPR 适配）": ["devicePixelRatio", "SCENE"],
@@ -248,6 +293,10 @@ window.addEventListener('load', () => {
           errors: window.__errors,
           canvas: [c.width, c.height],
           scene: typeof SCENE !== 'undefined' ? [SCENE.w, SCENE.h, SCENE.s, SCENE.dpr] : null,
+          fonts: {
+            body: getComputedStyle(document.body).fontFamily,
+            varItalic: document.querySelector('.board-line var, #boardLines var') ? getComputedStyle(document.querySelector('.board-line var, #boardLines var')).fontStyle : 'none'
+          },
           docH: document.documentElement.scrollHeight,
           innerH: window.innerHeight,
           cardH: document.getElementById('boardCard').getBoundingClientRect().height
@@ -293,6 +342,8 @@ window.addEventListener('load', () => {
         and data["dock"][0] > 380 and 50 <= data["dock"][1] <= 90   # 单排横条，未被裁成空白条
         and data["dockToolInside"]
         and data["submenu"][1] > 20 and data["submenu"][0] > 200    # 二级调色菜单正常弹出
+        and "SimSun" in data["fonts"]["body"] and "Times New Roman" in data["fonts"]["body"]
+        and data["fonts"]["varItalic"] == "italic"                   # 变量必须斜体
         # 批注模式下页面控件仍可点（不被 #penLayer 吞掉）
         and all(v == "ok" for v in data["reach"].values())
         and data["dockStep"][1] == data["dockStep"][0] - 1            # 批注坞“上一步”生效
@@ -334,6 +385,7 @@ def main() -> int:
     print(f"产物大小：{len(html):,} 字符 / {HTML_PATH.stat().st_size:,} 字节")
     check_single_file(html)
     check_js_syntax(html)
+    check_typography(html)
     check_features(html)
     if not args.no_browser:
         check_browser(html)

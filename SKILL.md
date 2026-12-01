@@ -68,7 +68,11 @@ description: Use this skill whenever the user asks to create an HTML explanation
 2. **正斜体规范**：
    - 几何顶点、线段字母、代数变量（如 `AB`、`x`、`y`、`s`）：`Times New Roman` **斜体**（`<var>` 或 `<i class="m">`）。
    - 数字、计量单位（`m`、`cm`）、运算符、`Rt`、全等判定（`SAS`、`AAS` 等）：`Times New Roman` **正体**。
-3. **屏幕投影字体例外**：讲评页面向教室一体机/大屏投影，正文中文允许使用 `PingFang SC / Microsoft YaHei` 等黑体（屏幕可读性优先）；`<var>` 数学变量仍必须 `Times New Roman` 斜体，数字/单位/运算符仍正体。若需与纸质学案完全一致，再把中文替换为宋体。
+3. **字体族（无屏幕例外）**：中文一律正体**宋体**，拉丁字母/数字/运算符一律 `Times New Roman`，用一条字体栈实现：
+   `font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif;`（Times 负责西文与数字，中文自动回落到宋体）。**严禁**给内容区使用 `PingFang SC / Microsoft YaHei` 等黑体；`button/input/select/textarea` 必须 `font-family: inherit`，否则控件会退回系统默认黑体。
+   - **上标/下标**：`²` 可直接用字符；`f₁/f₂` 这类数字下标必须用 `<sub>` 元素（Times 正体、0.72em、`top:.34em`），**禁止**直接用 Unicode 下标字符 `₁/₂`（宋体回退会变成全角宽度，中文之间出现空隙）。
+   - **画布内文字同样适用**：Canvas 不能混排，必须分段绘制——中文/数字/运算符用 `fontOf(px)`（Times+宋体正体），变量与顶点字母用 `fontOf(px, true)`（Times 斜体），并提供 `drawRuns(runs, x, y, align, halo)` 统一排版（见 `build_explainer.py`）。例如 `篮板BC(3.22)` 拆成 `篮板`+`BC`(斜体)+`(3.22)`，`A(2.78)` 拆成 `A`(斜体)+`(2.78)`。
+   - **零空格同样适用于 UI 文案**：滑杆标题、判定徽标、预设按钮、视图标签中的字母变量也要用 `<var>` 包起来并去掉手写空格（如 `前移距离<var>s</var>=0.20m`、`临界<var>E</var>∈<var>AC</var>`）。
 4. **结构化公式**：
    - HTML 中严禁裸写单行斜杠分式 `a/b` 或无顶线根号 `√(...)`，必须使用 `.fraction` 叠置分式与 `.sqrt` 带水平顶线根号。
    - **相似证明禁令**：相似（`∽` / “相似”）后严禁附加 `（AA）`、`（SAS）` 等括号记号。

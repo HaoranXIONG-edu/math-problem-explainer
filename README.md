@@ -43,6 +43,10 @@ python3 examples/20261127_q7_q9/build_explainer.py
 
 生成的 `第7题与第9题_试题精讲.html` 为零外部依赖的单文件 HTML，双击即可在任意浏览器中离线打开使用。
 
+## 字体规范
+
+正文中文统一**宋体**、字母/数字/运算符统一 **Times New Roman**，一条字体栈搞定：`"Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif`。`<var>` 变量与几何顶点斜体；数字、单位、`Rt`、判定缩写正体；`f₁/f₂` 用 `<sub>` 而非 Unicode 下标；Canvas 内混排标签（如 `篮板BC(3.22)`、`A(2.78)`、`r=0.12`）由 `drawRuns()` 分段绘制，保证中文宋体、字母斜体、数字正体。
+
 ## 大屏适配与画质
 
 - **字号随屏放大**：板书 `clamp(19px, 1.36vw, 46px)`，1080p 约 26px、4K 约 46px；`clamp()` 上界按 1080p 目标字号 ×2 给足。
