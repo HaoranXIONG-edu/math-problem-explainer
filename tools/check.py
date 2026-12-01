@@ -197,6 +197,8 @@ window.addEventListener('load', () => {
     setTimeout(() => {
       document.querySelector('[data-ink-tool="pen"]').click();
       setTimeout(() => {
+        const subEl = document.getElementById('inkSubMenu');
+        const subRect0 = subEl.getBoundingClientRect();   // 先量二级菜单（后面打开“调节”胶囊会关掉它）
         const hitId = (sel) => {
           const el = document.querySelector(sel);
           if (!el) return 'missing';
@@ -214,21 +216,34 @@ window.addEventListener('load', () => {
         const before = document.getElementById('boardLines').children.length;
         document.getElementById('inkPrevStep').click();   // 批注坞翻页按钮：6 -> 5 行
         const after = document.getElementById('boardLines').children.length;
+        // 批注坞“调节”胶囊：缩放 / 滑块 / 预设
+        document.getElementById('inkQuickBtn').click();
+        const quickPanel = document.getElementById('inkQuickPanel');
+        const qRect = quickPanel.getBoundingClientRect();
+        document.querySelector('[data-qk="in"]').click();
+        const zoomViaDock = document.getElementById('zoomLabel').textContent;
+        const qkRange = document.querySelector('[data-qk="range"]');
+        qkRange.value = 0.3;
+        qkRange.dispatchEvent(new Event('input'));
+        const sliderViaDock = Math.round(+document.getElementById('paramRange').value * 100) / 100;
+        document.querySelectorAll('.qk-chip')[0].click();
+        const presetViaDock = Math.round(+document.getElementById('paramRange').value * 100) / 100;
+        const quick = { open: quickPanel.classList.contains('quick-open'), size: [Math.round(qRect.width), Math.round(qRect.height)],
+                        zoom: zoomViaDock, slider: sliderViaDock, preset: presetViaDock };
         const lines = document.getElementById('boardLines').children.length;
         const c = document.getElementById('canvas');
         const layer = document.getElementById('penLayer');
         const tb = document.getElementById('inkToolbar');
         const tr = tb.getBoundingClientRect();
-        const sub = document.getElementById('inkSubMenu');
         const toolBtn = tb.querySelector('[data-ink-tool="pen"]');
         const tbr = toolBtn.getBoundingClientRect();
         document.title = 'PROBE:' + JSON.stringify({
-          reach, dockStep: [before, after],
+          reach, dockStep: [before, after], quick,
           penOn: layer.classList.contains('visible'),
           penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
           dock: [Math.round(tr.width), Math.round(tr.height)],
           dockToolInside: tbr.left >= tr.left - 1 && tbr.right <= tr.right + 1 && tbr.height > 20,
-          submenu: [Math.round(sub.getBoundingClientRect().width), Math.round(sub.getBoundingClientRect().height)],
+          submenu: [Math.round(subRect0.width), Math.round(subRect0.height)],
           lines,
           errors: window.__errors,
           canvas: [c.width, c.height],
@@ -281,6 +296,10 @@ window.addEventListener('load', () => {
         # 批注模式下页面控件仍可点（不被 #penLayer 吞掉）
         and all(v == "ok" for v in data["reach"].values())
         and data["dockStep"][1] == data["dockStep"][0] - 1            # 批注坞“上一步”生效
+        and data["quick"]["open"] and data["quick"]["size"][1] > 60   # 坞内“调节”胶囊可展开
+        and data["quick"]["zoom"] != "100%"                          # 坞内缩放生效
+        and abs(data["quick"]["slider"] - 0.3) < 1e-6                # 坞内滑块生效
+        and abs(data["quick"]["preset"] - 0.05) < 1e-6               # 坞内预设生效
         and fill >= 0.98          # 页面纵向铺满视口，不留大片空白
         and data["cardH"] >= data["innerH"] * 0.6
     )
@@ -291,6 +310,7 @@ window.addEventListener('load', () => {
         f"调色菜单 {data['submenu'][0]}×{data['submenu'][1]}，"
         f"批注中控件可达 {sum(1 for v in data['reach'].values() if v == 'ok')}/{len(data['reach'])}，"
         f"坞内翻页 {data['dockStep'][0]}→{data['dockStep'][1]}，"
+        f"坞内调节 缩放{data['quick']['zoom']}/滑块{data['quick']['slider']}/预设{data['quick']['preset']}，"
         f"console error {len(data['errors'])} 条"
     )
     if data["errors"]:

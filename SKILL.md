@@ -40,7 +40,8 @@ description: Use this skill whenever the user asks to create an HTML explanation
     - `#penLayer` 全屏批注画布固定在 `z-index:900`，且 `pointer-events:auto` 时会吞掉整页点击；
     - 顶栏、板书控制条、图区工具栏、滑块区必须 `position:relative; z-index:940`（高于批注层、低于批注坞 950），否则老师“边写边翻页/边拖滑块”全部变成笔迹；
     - **图区卡片严禁 `position: sticky`**：sticky 会自建层叠上下文，子元素再高的 z-index 也抬不到批注层之上——需要粘性布局时改为给控件单独加 `position:fixed` 或放弃 sticky；
-    - 批注坞必须内置 `上一步 / 下一步` 按钮（触摸屏/一体机的主要翻页入口，不依赖键盘）。
+    - 批注坞必须内置 `上一步 / 下一步` 按钮（触摸屏/一体机的主要翻页入口，不依赖键盘）；
+    - 批注坞还必须内置“`调节` 胶囊”：缩放 `－ 100% ＋ ↺` + 参数滑块 + 临界预设 chips。它不依赖页面控件层叠，在 `⤢ 大图` 这类自建层叠上下文的模式下同样可用（否则大图批注时调不了缩放/滑块）。滑块与预设必须**复用页面原有控件**（`#paramRange.dispatchEvent('input')` / `#simPresets button.click()`），禁止另写一套状态。
   - **矮屏紧凑模式**：`@media (max-height:840px)` 下收紧内边距与最小高度、把批注坞按钮降到 38px，保证 1366×768 一体机一屏放下、少遮挡板书。
 
 ### 2. 动点、参数与自由缩放平移规范（先动态展示，再自由放大精讲）

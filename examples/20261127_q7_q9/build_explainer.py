@@ -514,6 +514,71 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     html body #inkToolbar.ink-floating #inkPrevStep svg,
     html body #inkToolbar.ink-floating #inkNextStep svg { width: 20px; height: 20px; }
 
+    /* ===== 批注坞“调节”胶囊：批注时也能缩放图形 / 拖参数滑块 / 点临界预设 =====
+       不依赖把页面控件抬到批注层之上，全部动作在批注坞内部完成。 */
+    html body #inkToolbar.ink-floating #inkQuickBtn {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+    }
+    html body #inkToolbar.ink-floating #inkQuickBtn.selected { background: #e4eef4; border-color: #7faab6; color: #246873; }
+    html body #inkToolbar.ink-floating #inkQuickPanel {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1px solid #c4d0df;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, .22);
+      width: max-content;
+      max-width: min(92vw, 430px);
+      z-index: 30;
+      color: #22314a;
+      font-family: 'Microsoft YaHei', sans-serif;
+    }
+    html body #inkToolbar.ink-floating #inkQuickPanel.quick-open { display: flex; }
+    html body #inkToolbar.ink-floating #inkQuickPanel.flip-down { bottom: auto; top: calc(100% + 12px); }
+    #inkQuickPanel .qk-row { display: flex; align-items: center; gap: 8px; }
+    #inkQuickPanel .qk-label { font-size: 13px; font-weight: 700; color: #475569; min-width: 46px; }
+    #inkQuickPanel .qk-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      border: 1px solid #d2dce8;
+      background: #f8fafc;
+      color: #22314a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #inkQuickPanel .qk-btn:hover { background: #eef2f7; }
+    #inkQuickPanel .qk-zoom-val { font-size: 13px; font-weight: 700; color: #0f172a; min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+    #inkQuickPanel input[type="range"] { flex: 1; min-width: 150px; accent-color: #2563eb; cursor: pointer; }
+    #inkQuickPanel .qk-val { font-size: 13px; font-weight: 700; color: #2563eb; min-width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
+    #inkQuickPanel .qk-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+    #inkQuickPanel .qk-presets:empty { display: none; }
+    #inkQuickPanel .qk-chip {
+      border: 1px solid #d2dce8;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #40536e;
+      cursor: pointer;
+    }
+    #inkQuickPanel .qk-chip:hover { background: #eef2f7; }
+    #inkQuickPanel .qk-chip.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+
     /* ===== 矮屏（1366×768 一体机/笔记本）紧凑模式：整页一屏放下，无需滚动 ===== */
     @media (max-height: 840px) {
       .page-wrap { padding: 8px 14px 12px; }
@@ -529,7 +594,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       html body #inkToolbar.ink-floating #inkRedo,
       html body #inkToolbar.ink-floating #inkClear,
       html body #inkToolbar.ink-floating #inkPrevStep,
-      html body #inkToolbar.ink-floating #inkNextStep {
+      html body #inkToolbar.ink-floating #inkNextStep,
+      html body #inkToolbar.ink-floating #inkQuickBtn {
         width: 38px !important;
         height: 38px !important;
         min-height: 38px !important;
@@ -1940,6 +2006,121 @@ __ANNOTATION_COMPONENTS_JS__
         undoGroup.insertBefore(stepNext, undoGroup.firstChild);
         undoGroup.insertBefore(stepPrev, undoGroup.firstChild);
       }
+
+      /* ===== “调节”胶囊：批注时不必退出批注，就能缩放图形、拖参数滑块、点临界预设 =====
+         全部控件都在批注坞内部（层级 950），不依赖页面控件层叠。 */
+      const quickBtn = document.createElement('button');
+      quickBtn.type = 'button';
+      quickBtn.id = 'inkQuickBtn';
+      quickBtn.title = '缩放与参数调节';
+      quickBtn.setAttribute('aria-label', '缩放与参数调节');
+      quickBtn.setAttribute('aria-expanded', 'false');
+      quickBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+
+      const quickPanel = document.createElement('div');
+      quickPanel.id = 'inkQuickPanel';
+      quickPanel.setAttribute('role', 'group');
+      quickPanel.setAttribute('aria-label', '缩放与参数调节');
+      quickPanel.innerHTML =
+        '<div class="qk-row">' +
+          '<span class="qk-label">缩放</span>' +
+          '<button type="button" class="qk-btn" data-qk="out" title="缩小">－</button>' +
+          '<span class="qk-zoom-val" data-qk="zv">100%</span>' +
+          '<button type="button" class="qk-btn" data-qk="in" title="放大">＋</button>' +
+          '<button type="button" class="qk-btn" data-qk="reset" title="复位视角">↺</button>' +
+        '</div>' +
+        '<div class="qk-row" data-qk="paramrow">' +
+          '<span class="qk-label" data-qk="plabel">参数</span>' +
+          '<input type="range" data-qk="range" aria-label="参数滑块">' +
+          '<span class="qk-val" data-qk="pval"></span>' +
+        '</div>' +
+        '<div class="qk-presets" data-qk="presets"></div>';
+      const qkUndoGroup = $q('#inkUndo')?.parentElement || undoGroup;
+      if (qkUndoGroup) qkUndoGroup.insertBefore(quickBtn, $q('#inkUndo') || null);
+      toolbar.appendChild(quickPanel);
+
+      const qkRange = quickPanel.querySelector('[data-qk="range"]');
+      const qkVal = quickPanel.querySelector('[data-qk="pval"]');
+      const qkLabel = quickPanel.querySelector('[data-qk="plabel"]');
+      const qkZoomVal = quickPanel.querySelector('[data-qk="zv"]');
+      const qkParamRow = quickPanel.querySelector('[data-qk="paramrow"]');
+      const qkPresets = quickPanel.querySelector('[data-qk="presets"]');
+      const mainRange = $q('#paramRange');
+      const zoomText = () => $q('#zoomLabel').textContent;
+
+      const syncQuick = () => {
+        const d = DATA[activeTab];
+        const hasSlider = Boolean(d && d.slider);
+        qkParamRow.style.display = hasSlider ? 'flex' : 'none';
+        qkLabel.textContent = activeTab === 'q7' ? '前移s' : '动点BP';
+        if (hasSlider) {
+          qkRange.min = mainRange.min;
+          qkRange.max = mainRange.max;
+          qkRange.step = mainRange.step;
+          qkRange.value = mainRange.value;
+          qkVal.textContent = (+mainRange.value).toFixed(2);
+          qkPresets.innerHTML = '';
+          document.querySelectorAll('#simPresets button[data-v]').forEach(src => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'qk-chip' + (src.classList.contains('active-preset') ? ' active' : '');
+            chip.textContent = src.textContent;
+            chip.title = src.textContent;
+            chip.addEventListener('click', () => {
+              src.click();
+              setTimeout(syncQuick, 0);
+            });
+            qkPresets.appendChild(chip);
+          });
+        }
+        qkZoomVal.textContent = zoomText();
+      };
+
+      quickBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = quickPanel.classList.toggle('quick-open');
+        quickBtn.classList.toggle('selected', open);
+        quickBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          $q('#inkSubMenu')?.classList.remove('palette-open');
+          quickPanel.classList.toggle('flip-down', toolbar.getBoundingClientRect().top < 150);
+          syncQuick();
+        }
+      });
+
+      quickPanel.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-qk]');
+        if (!btn) return;
+        e.stopPropagation();
+        const act = btn.dataset.qk;
+        if (act === 'in') $q('#zoomInBtn').click();
+        else if (act === 'out') $q('#zoomOutBtn').click();
+        else if (act === 'reset') $q('#zoomResetBtn').click();
+        qkZoomVal.textContent = zoomText();
+      });
+
+      qkRange.addEventListener('input', () => {
+        if (!mainRange) return;
+        mainRange.value = qkRange.value;
+        mainRange.dispatchEvent(new Event('input', { bubbles: true }));
+        qkVal.textContent = (+qkRange.value).toFixed(2);
+        qkPresets.querySelectorAll('.qk-chip').forEach((chip, idx) => {
+          const src = document.querySelectorAll('#simPresets button[data-v]')[idx];
+          chip.classList.toggle('active', Boolean(src && src.classList.contains('active-preset')));
+        });
+      });
+
+      /* 页面上的缩放/滑块被别的方式改动时，保持胶囊内显示同步 */
+      mainRange?.addEventListener('input', () => {
+        if (!quickPanel.classList.contains('quick-open') || !qkParamRow || qkParamRow.style.display === 'none') return;
+        qkRange.value = mainRange.value;
+        qkVal.textContent = (+mainRange.value).toFixed(2);
+      });
+      new MutationObserver(() => { qkZoomVal.textContent = zoomText(); })
+        .observe($q('#zoomLabel'), { childList: true, characterData: true, subtree: true });
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+        if (quickPanel.classList.contains('quick-open')) setTimeout(syncQuick, 0);
+      }));
 
       let folded = false, moved = false, drag = null;
       const bottomLimit = () => window.innerHeight - 16;
