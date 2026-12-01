@@ -117,6 +117,10 @@ def check_single_file(html: str) -> None:
     )
     external_font = re.findall(r"url\((?!data:)[^)]*\.(?:woff2?|ttf|otf)\)", html, re.I)
     record("字体：无外部字体文件", not external_font, str(external_font[:2]))
+    record(
+        "字体：OFL 许可全文已随单文件内嵌",
+        "SIL OPEN FONT LICENSE" in html.upper() and "Copyright 2012 Google" in html,
+    )
 
 
 # --------------------------------------------------------------------------- #

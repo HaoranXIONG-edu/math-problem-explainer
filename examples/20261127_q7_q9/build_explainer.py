@@ -7,6 +7,13 @@ FONTS_DIR = LAYERS_DIR / "fonts"
 INK_CSS = (LAYERS_DIR / "ink_floating.css").read_text(encoding="utf-8")
 
 
+def font_license_comment() -> str:
+    """把 OFL 许可全文放进 HTML 注释，保证单文件分发时也满足字体授权要求。"""
+    license_path = FONTS_DIR / "OFL.txt"
+    text = license_path.read_text(encoding="utf-8") if license_path.exists() else "SIL Open Font License 1.1"
+    return "<!--\n" + text.replace("--", "- -") + "-->" if text else ""
+
+
 def embedded_font_css() -> str:
     """把 Noto Serif SC 子集以 base64 内嵌，保证 Windows/macOS/一体机字形一致。
 
@@ -68,6 +75,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>20261127作业1 · 第7题(2)②与第9题精讲</title>
+  <!--
+    本页内嵌 Noto Serif SC 子集字体（family "MPE Songti"）。
+    Copyright 2012 Google Inc. All Rights Reserved.
+    Licensed under the SIL Open Font License, Version 1.1（全文如下，亦见 layers/fonts/OFL.txt）。
+  -->
+  __FONT_LICENSE__
   <style>
     /* ===== 内嵌宋体子集（跨平台字形一致，SIL OFL 1.1） ===== */
     __EMBED_FONT_CSS__
@@ -2376,6 +2389,7 @@ __ANNOTATION_COMPONENTS_JS__
 out_html = (
     HTML_TEMPLATE
     .replace("__EMBED_FONT_CSS__", embedded_font_css())
+    .replace("__FONT_LICENSE__", font_license_comment())
     .replace("__ORIG_INK_CSS__", ORIG_INK_CSS)
     .replace("__ANNOTATION_COMPONENTS_JS__", ANN_JS)
 )
