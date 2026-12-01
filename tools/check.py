@@ -316,6 +316,8 @@ window.addEventListener('load', () => {
           tab: hitId('.tab-btn[data-tab="q9_1"]'),
           dockNext: hitId('#inkNextStep')
         };
+        const boardHtml = document.getElementById('boardLines').innerHTML;
+        const hence = [(boardHtml.match(/∴/g) || []).length, (boardHtml.match(/<br>∴/g) || []).length];
         const before = document.getElementById('boardLines').children.length;
         document.getElementById('inkPrevStep').click();   // 批注坞翻页按钮：6 -> 5 行
         const after = document.getElementById('boardLines').children.length;
@@ -341,7 +343,7 @@ window.addEventListener('load', () => {
         const toolBtn = tb.querySelector('[data-ink-tool="pen"]');
         const tbr = toolBtn.getBoundingClientRect();
         document.title = 'PROBE:' + JSON.stringify({
-          reach, dockStep: [before, after], quick,
+          reach, dockStep: [before, after], quick, hence,
           penOn: layer.classList.contains('visible'),
           penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
           dock: [Math.round(tr.width), Math.round(tr.height)],
@@ -408,6 +410,7 @@ window.addEventListener('load', () => {
         # 批注模式下页面控件仍可点（不被 #penLayer 吞掉）
         and all(v == "ok" for v in data["reach"].values())
         and data["dockStep"][1] == data["dockStep"][0] - 1            # 批注坞“上一步”生效
+        and data["hence"][0] > 0 and data["hence"][1] == data["hence"][0]   # 每个 ∴ 都独立成行
         and data["quick"]["open"] and data["quick"]["size"][1] > 60   # 坞内“调节”胶囊可展开
         and data["quick"]["zoom"] != "100%"                          # 坞内缩放生效
         and abs(data["quick"]["slider"] - 0.3) < 1e-6                # 坞内滑块生效
@@ -422,6 +425,7 @@ window.addEventListener('load', () => {
         f"调色菜单 {data['submenu'][0]}×{data['submenu'][1]}，"
         f"批注中控件可达 {sum(1 for v in data['reach'].values() if v == 'ok')}/{len(data['reach'])}，"
         f"坞内翻页 {data['dockStep'][0]}→{data['dockStep'][1]}，"
+        f"∴ 独立成行 {data['hence'][1]}/{data['hence'][0]}，"
         f"坞内调节 缩放{data['quick']['zoom']}/滑块{data['quick']['slider']}/预设{data['quick']['preset']}，"
         f"内嵌字体 {'已加载' if data['fonts']['loaded'] else '未加载'}，"
         f"console error {len(data['errors'])} 条"

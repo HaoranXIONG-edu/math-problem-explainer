@@ -313,7 +313,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .board-lines {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 11px;
     }
 
     .board-line {
@@ -321,7 +321,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-size: clamp(19px, 1.36vw, 46px);
       font-weight: 700;
       color: var(--red);
-      line-height: 1.72;
+      line-height: 1.6;
       animation: fadeSlide 0.2s ease;
     }
 
@@ -668,6 +668,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .page-wrap { padding: 8px 14px 12px; }
       .stem-card { padding: 10px 14px; margin-bottom: 10px; line-height: 1.5; }
       .board-card { min-height: calc(100vh - 196px); padding: 10px 16px 14px; }
+      .board-line { font-size: clamp(17px, 1.28vw, 40px); line-height: 1.5; }
       .visual-card { padding: 10px 12px; }
       .stage-grid { gap: 12px; }
       /* 矮屏上批注坞缩小一档，尽量少遮挡板书 */
@@ -1217,6 +1218,18 @@ __ANNOTATION_COMPONENTS_JS__
       }
     }
 
+    /* 板书排版：把“∵ 因为”和“∴ 所以”拆成独立行，学生一眼看清推理链条 */
+    function formatBoardLine(html) {
+      let out = String(html);
+      // 每个“∴”另起一行（行首的 ∴ 不动）
+      out = out.replace(/([^\n>])∴/g, '$1<br>∴');
+      // 分句后的“又”属于新的“因为”，也另起一行
+      out = out.replace(/；又/g, '；<br>又').replace(/，又/g, '，<br>又');
+      // 分句后的“∵”另起一行
+      out = out.replace(/；∵/g, '；<br>∵').replace(/，∵/g, '，<br>∵');
+      return out;
+    }
+
     function renderSteps() {
       const steps = DATA[activeTab].steps;
       stepDots.innerHTML = `<span>${ICON.book} 讲解进度</span>` + steps.map((_, idx) => {
@@ -1234,7 +1247,7 @@ __ANNOTATION_COMPONENTS_JS__
       });
 
       boardHint.style.display = currentStep === 0 ? 'block' : 'none';
-      boardLines.innerHTML = steps.slice(0, currentStep).map(html => `<div class="board-line">${html}</div>`).join('');
+      boardLines.innerHTML = steps.slice(0, currentStep).map(html => `<div class="board-line">${formatBoardLine(html)}</div>`).join('');
 
       if (activeTab === 'q9_1') {
         const b1 = document.getElementById('b1');
