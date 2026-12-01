@@ -1183,6 +1183,7 @@
     }
   }
 
+  /* @demo-only:start —— 以下为独立预览演示组件（讲评页构建时会裁掉，本文件单独使用时保留） */
   // ================= 3. 自包含 CSS 注入器（供独立预览页或外部容器一键加载） =================
   const STANDALONE_INK_CSS = `
     .ink-demo-stage {
@@ -1969,6 +1970,7 @@
     rebuild();
     return { state, rebuild };
   }
+  /* @demo-only:end */
 
   global.InkAnnotationLayer = {
     INK_STAGE_W,
@@ -1994,7 +1996,7 @@
     paintStrokeOnContext,
     upgradeToolbarDOM,
     setupCoursewareToolbar,
-    injectStyles,
-    createInteractiveDemo
+    injectStyles, /* @demo-only:export */
+    createInteractiveDemo /* @demo-only:export */
   };
 })(typeof window !== 'undefined' ? window : globalThis);

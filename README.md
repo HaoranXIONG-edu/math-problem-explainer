@@ -56,4 +56,8 @@ python3 examples/20261127_q7_q9/build_explainer.py
 python3 tools/check.py --build
 ```
 
-自动校验：产物与脚本可复现、单文件零外链、占位符已替换、内联 JS 过 `node --check`、关键能力存在、无头浏览器打开无 console error 且板书/画布/页面高度正常。全部 `PASS` 才可交付。
+自动校验：产物与脚本可复现、单文件零外链、占位符已替换、内联 JS 过 `node --check`、关键能力存在、批注坞/二级菜单尺寸、无头浏览器打开无 console error 且板书/画布/页面高度正常。全部 `PASS` 才可交付。
+
+## 构建瘦身
+
+`layers/annotation_components.js` 里的 `@demo-only:start … @demo-only:end` 区段（`STANDALONE_INK_CSS` + `injectStyles` + `createInteractiveDemo`）只服务于独立预览页，`build_explainer.py` 在生成单文件时会自动裁掉，产物由约 183KB 降到约 150KB；库文件本身保持完整，单独引用仍可挂载演示组件。

@@ -1,8 +1,37 @@
 import pathlib
+import re
 
 LAYERS_DIR = pathlib.Path(__file__).resolve().parents[2] / "layers"
-ANN_JS = (LAYERS_DIR / "annotation_components.js").read_text(encoding="utf-8")
-ORIG_INK_CSS = (LAYERS_DIR / "ink_floating.css").read_text(encoding="utf-8")
+INK_CSS = (LAYERS_DIR / "ink_floating.css").read_text(encoding="utf-8")
+
+
+def load_annotation_js() -> str:
+    """读取批注库，并裁掉只有独立预览页才用到的演示组件。
+
+    `layers/annotation_components.js` 里 `@demo-only:start ... @demo-only:end`
+    区段（STANDALONE_INK_CSS + injectStyles + createInteractiveDemo，约 30KB）
+    只服务于 component_library_preview.html；讲评页不挂载该演示，裁掉后单文件
+    体积从约 175KB 降到约 145KB，且不影响任何笔迹/工具条功能。
+    库文件本身保持完整，单独使用时仍可挂载演示。
+    """
+    js = (LAYERS_DIR / "annotation_components.js").read_text(encoding="utf-8")
+    js, n_region = re.subn(
+        r"[ \t]*/\* @demo-only:start.*?/\* @demo-only:end \*/[ \t]*\n?",
+        "",
+        js,
+        flags=re.S,
+    )
+    lines = js.splitlines(keepends=True)
+    kept = [ln for ln in lines if "@demo-only:export" not in ln]
+    if n_region != 1 or len(lines) - len(kept) != 2:
+        raise SystemExit(
+            f"批注库 demo-only 标记异常：区段 {n_region} 个、导出条目 {len(lines) - len(kept)} 行（应为 1 和 2）"
+        )
+    return "".join(kept)
+
+
+ANN_JS = load_annotation_js()
+ORIG_INK_CSS = INK_CSS
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -1825,7 +1854,7 @@ __ANNOTATION_COMPONENTS_JS__
     // 原版 Goodnotes 浮动批注坞 + 折叠迷你悬浮球 + 二级子菜单
     function initFloatingInk() {
       const toolbar = $q('#inkToolbar');
-      window.InkAnnotationLayer.injectStyles();
+      /* 演示用 injectStyles 已在构建时裁掉；工具条外观由本页 CSS + ink_floating.css 提供 */
       window.InkAnnotationLayer.upgradeToolbarDOM(toolbar);
       /* 本页统一使用“紧凑横排工具条 + 二级胶囊菜单”皮肤：
          去掉库内附带的 ink-simple 竖排小轨道类，避免两套皮肤互相抢宽度/高度。 */

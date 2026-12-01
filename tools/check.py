@@ -103,6 +103,14 @@ def check_single_file(html: str) -> None:
 
     record("批注层已内联", "InkAnnotationLayer" in html and 'id="penLayer"' in html)
 
+    # 构建时按 @demo-only 标记裁掉独立预览演示组件（STANDALONE_INK_CSS + createInteractiveDemo）
+    size_kb = len(html.encode("utf-8")) / 1024
+    record(
+        "单文件体积（<175KB，演示组件已裁）",
+        size_kb < 175 and "STANDALONE_INK_CSS" not in html and "function createInteractiveDemo" not in html,
+        f"{size_kb:.1f}KB",
+    )
+
 
 # --------------------------------------------------------------------------- #
 # 4. JS 语法
