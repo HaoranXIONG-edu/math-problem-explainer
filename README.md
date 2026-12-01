@@ -43,9 +43,14 @@ python3 examples/20261127_q7_q9/build_explainer.py
 
 生成的 `第7题与第9题_试题精讲.html` 为零外部依赖的单文件 HTML，双击即可在任意浏览器中离线打开使用。
 
-## 字体规范
+## 字体规范（跨平台一致）
 
-正文中文统一**宋体**、字母/数字/运算符统一 **Times New Roman**，一条字体栈搞定：`"Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif`。`<var>` 变量与几何顶点斜体；数字、单位、`Rt`、判定缩写正体；`f₁/f₂` 用 `<sub>` 而非 Unicode 下标；Canvas 内混排标签（如 `篮板BC(3.22)`、`A(2.78)`、`r=0.12`）由 `drawRuns()` 分段绘制，保证中文宋体、字母斜体、数字正体。
+正文中文统一**宋体**、字母/数字/运算符统一 **Times New Roman**，字体栈：`"Times New Roman", "MPE Songti", "SimSun", "Songti SC", "STSong", serif`。
+
+- **宋体已内嵌**：`layers/fonts/mpe-songti-{regular,bold}.woff2` 为 Noto Serif SC 子集（SIL OFL 1.1，可随页面分发），构建时 base64 注入 `@font-face`，Windows / macOS / 一体机字形与字宽完全一致，不再依赖系统 SimSun / Songti SC。
+- 子集字符集 = 页面用字 ∪ GB2312 一级汉字（3755），约 1.5MB；内嵌后单文件约 **2.2MB**。改了题面且出现生僻字时重跑 `python3 tools/build_font_subset.py --download`，`tools/check.py` 会校验覆盖率。
+- `<var>` 变量与几何顶点斜体；数字、单位、`Rt`、判定缩写正体；`f₁/f₂` 用 `<sub>` 而非 Unicode 下标；Canvas 混排标签（`篮板BC(3.22)`、`A(2.78)`、`r=0.12`）由 `drawRuns()` 分段绘制。
+- **界面图标全部内联 SVG**（`ICON` 常量），不使用 emoji / ⛶⤢↺⠿ 等符号字符，避免各平台 emoji 字体差异与缺字方框。
 
 ## 大屏适配与画质
 

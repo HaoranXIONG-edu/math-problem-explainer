@@ -68,8 +68,12 @@ description: Use this skill whenever the user asks to create an HTML explanation
 2. **正斜体规范**：
    - 几何顶点、线段字母、代数变量（如 `AB`、`x`、`y`、`s`）：`Times New Roman` **斜体**（`<var>` 或 `<i class="m">`）。
    - 数字、计量单位（`m`、`cm`）、运算符、`Rt`、全等判定（`SAS`、`AAS` 等）：`Times New Roman` **正体**。
-3. **字体族（无屏幕例外）**：中文一律正体**宋体**，拉丁字母/数字/运算符一律 `Times New Roman`，用一条字体栈实现：
-   `font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif;`（Times 负责西文与数字，中文自动回落到宋体）。**严禁**给内容区使用 `PingFang SC / Microsoft YaHei` 等黑体；`button/input/select/textarea` 必须 `font-family: inherit`，否则控件会退回系统默认黑体。
+3. **字体族（无屏幕例外、跨平台一致）**：中文一律正体**宋体**，拉丁字母/数字/运算符一律 `Times New Roman`：
+   `font-family: "Times New Roman", "MPE Songti", "SimSun", "Songti SC", "STSong", serif;`
+   - **宋体必须内嵌**：`layers/fonts/mpe-songti-{regular,bold}.woff2` 是 Noto Serif SC（SIL OFL 1.1，可随页面分发）子集，构建时以 base64 注入 `@font-face`（family `"MPE Songti"`，400/700 两档）。这样 Windows（SimSun）与 macOS（Songti SC）字形、字宽完全一致；`SimSun/Songti SC` 只作最后兜底。
+   - 子集字符集 = 页面实际用字 ∪ GB2312 一级汉字（3755），体积约 1.5MB，内嵌后单文件约 2.2MB。**改了题面且出现生僻字时**必须重跑：`python3 tools/build_font_subset.py --download`（或在 `--source-dir` 指定 NotoSerifSC-Regular/Bold.otf）；`tools/check.py` 会校验子集覆盖页面全部可见字符。
+   - **严禁**给内容区使用 `PingFang SC / Microsoft YaHei` 等黑体；`button/input/select/textarea` 必须 `font-family: inherit`。
+   - **界面图标一律内联 SVG**：不得使用 emoji（🔍🏀📐📖🎨✏️）或生僻符号字符（⛶ ⤢ ⤡ ↺ ⠿ ▸ ✕）做按钮图标——这些字符会回落到各平台 emoji/符号字体，导致“同一份 HTML 在不同机器上长得不一样”，甚至缺字显示方框。图标统一走 `ICON` 常量 + `.lb-ico` 样式（24 viewBox、`currentColor`、`stroke-width:2`）。
    - **上标/下标**：`²` 可直接用字符；`f₁/f₂` 这类数字下标必须用 `<sub>` 元素（Times 正体、0.72em、`top:.34em`），**禁止**直接用 Unicode 下标字符 `₁/₂`（宋体回退会变成全角宽度，中文之间出现空隙）。
    - **画布内文字同样适用**：Canvas 不能混排，必须分段绘制——中文/数字/运算符用 `fontOf(px)`（Times+宋体正体），变量与顶点字母用 `fontOf(px, true)`（Times 斜体），并提供 `drawRuns(runs, x, y, align, halo)` 统一排版（见 `build_explainer.py`）。例如 `篮板BC(3.22)` 拆成 `篮板`+`BC`(斜体)+`(3.22)`，`A(2.78)` 拆成 `A`(斜体)+`(2.78)`。
    - **零空格同样适用于 UI 文案**：滑杆标题、判定徽标、预设按钮、视图标签中的字母变量也要用 `<var>` 包起来并去掉手写空格（如 `前移距离<var>s</var>=0.20m`、`临界<var>E</var>∈<var>AC</var>`）。

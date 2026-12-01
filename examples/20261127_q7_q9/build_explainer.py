@@ -1,8 +1,37 @@
+import base64
 import pathlib
 import re
 
 LAYERS_DIR = pathlib.Path(__file__).resolve().parents[2] / "layers"
+FONTS_DIR = LAYERS_DIR / "fonts"
 INK_CSS = (LAYERS_DIR / "ink_floating.css").read_text(encoding="utf-8")
+
+
+def embedded_font_css() -> str:
+    """把 Noto Serif SC 子集以 base64 内嵌，保证 Windows/macOS/一体机字形一致。
+
+    字体为 SIL OFL 1.1（见 layers/fonts/OFL.txt），可随页面分发；
+    子集由 tools/build_font_subset.py 生成（字符集 = 页面实际用字 ∪ GB2312 一级字）。
+    """
+    faces = []
+    for weight, name in ((400, "mpe-songti-regular.woff2"), (700, "mpe-songti-bold.woff2")):
+        path = FONTS_DIR / name
+        if not path.exists():
+            raise SystemExit(
+                f"缺少内嵌字体 {path}\n"
+                "请先运行：python3 tools/build_font_subset.py --download"
+            )
+        payload = base64.b64encode(path.read_bytes()).decode("ascii")
+        faces.append(
+            "@font-face {\n"
+            '  font-family: "MPE Songti";\n'
+            "  font-style: normal;\n"
+            f"  font-weight: {weight};\n"
+            "  font-display: swap;\n"
+            f'  src: url(data:font/woff2;base64,{payload}) format("woff2");\n'
+            "}"
+        )
+    return "\n".join(faces)
 
 
 def load_annotation_js() -> str:
@@ -40,6 +69,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>20261127作业1 · 第7题(2)②与第9题精讲</title>
   <style>
+    /* ===== 内嵌宋体子集（跨平台字形一致，SIL OFL 1.1） ===== */
+    __EMBED_FONT_CSS__
+
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
@@ -64,7 +96,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       width: 100%;
       min-height: 100vh;
       /* 中文正体宋体、数字/字母/运算符 Times New Roman 正体（全局规范） */
-      font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      font-family: "Times New Roman", "MPE Songti", "SimSun", "Songti SC", "STSong", serif;
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
@@ -285,6 +317,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* 界面图标：统一用内联 SVG（不依赖任何系统 emoji/符号字体，跨平台完全一致） */
+    .lb-ico {
+      width: 0.95em;
+      height: 0.95em;
+      margin-right: 0.32em;
+      vertical-align: -0.12em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    /* 批注坞拖拽柄的 ⠿ 用 CSS 点阵绘制，避免依赖 braille 字符 */
+    html body #inkToolbar.ink-floating #inkDrag .ink-grip { display: none; }
+    html body #inkToolbar.ink-floating #inkDrag::before {
+      content: "";
+      width: 14px;
+      height: 14px;
+      flex: none;
+      background-image: radial-gradient(circle, currentColor 1.6px, transparent 1.7px);
+      background-size: 7px 7px;
+      background-position: 0 0;
+    }
+    #inkQuickPanel .qk-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+
     /* 数学格式 */
     var {
       font-family: "Times New Roman", Times, serif;
@@ -292,7 +349,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 700;
     }
     .math-rm { font-family: "Times New Roman", Times, serif; font-style: normal; }
-    /* 下标 f₁/f₂：Times 正体小字，避免 Unicode 下标字符落到宋体全角字形造成空隙 */
+    /* 下标（f 的下标 1/2）：Times 正体小字，避免直接用 Unicode 下标字符造成空隙 */
     sub {
       font-family: "Times New Roman", Times, serif;
       font-style: normal;
@@ -631,7 +688,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
        #inkSubMenu 定位必须由宿主页提供；缺任意一项都会出现“空白圆角条”
        （按钮竖向堆叠后被 max-height:64px 裁掉）或“调色板面板撑爆工具栏”。 */
     html body #inkToolbar.ink-floating {
-      font-family: "Times New Roman", "SimSun", "Songti SC", "STSong", serif;
+      font-family: "Times New Roman", "MPE Songti", "SimSun", "Songti SC", serif;
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
@@ -773,8 +830,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button class="tab-btn" data-tab="q9_3_1">第9题(3)①</button>
         <button class="tab-btn" data-tab="q9_3_2">第9题(3)②</button>
       </div>
-      <button id="pen" aria-expanded="false">✏️ 批注</button>
-      <button id="fsBtn" title="切换网页全屏">⛶ 全屏</button>
+      <button id="pen" aria-expanded="false">批注</button>
+      <button id="fsBtn" title="切换网页全屏">全屏</button>
     </div>
   </div>
 
@@ -793,7 +850,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <button class="ctrl-btn" id="resetBtn">重置</button>
           </div>
         </div>
-        <div id="boardHint" class="board-hint">点击此处空白或按空格键逐步呈现详细解答过程 ▸</div>
+        <div id="boardHint" class="board-hint">点击此处空白或按空格键逐步呈现详细解答过程</div>
         <div class="board-lines" id="boardLines"></div>
       </div>
 
@@ -806,8 +863,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <button class="zoom-btn" id="zoomOutBtn" title="缩小">－</button>
             <span class="zoom-label" id="zoomLabel">100%</span>
             <button class="zoom-btn" id="zoomInBtn" title="放大">＋</button>
-            <button class="zoom-btn" id="zoomResetBtn" title="复位视角">↺ 复位</button>
-            <button class="zoom-btn" id="expandCanvasBtn" title="全屏画布看图">⤢ 大图</button>
+            <button class="zoom-btn" id="zoomResetBtn" title="复位视角">复位</button>
+            <button class="zoom-btn" id="expandCanvasBtn" title="全屏画布看图">大图</button>
           </div>
         </div>
         <canvas id="canvas" width="880" height="600"></canvas>
@@ -893,13 +950,28 @@ __ANNOTATION_COMPONENTS_JS__
     let dragLastX = 0;
     let dragLastY = 0;
 
+    /* 界面图标（内联 SVG，保证任何系统上字形一致） */
+    const ICON = {
+      pen: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
+      full: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
+      unfull: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>',
+      expand: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/></svg>',
+      collapse: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M10 4v6H4M14 20v-6h6M10 10L4 4M14 14l6 6"/></svg>',
+      rotate: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>',
+      book: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 3v18"/></svg>',
+      zoom: '<svg class="lb-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>',
+      ball: '<svg class="lb-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/></svg>',
+      palette: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H13a2 2 0 0 1 0-4h3.5A4.5 4.5 0 0 0 21 8.5C21 5 17 3 12 3z"/></svg>',
+      angle: '<svg class="lb-ico" viewBox="0 0 24 24"><path d="M4 20L12 4l8 16z"/><path d="M8.6 13.4h6"/></svg>'
+    };
+
     // 详尽规范的逐行卷面解答步骤（无跳步）
     const DATA = {
       q7: {
         stem: `<span class="stem-tag">第7题(2)②</span>小锟想试试“篮板球”（篮球过最高点后落下撞击篮板<var>BC</var>，反弹后进入球筐，篮筐边缘与篮板之间的距离忽略不计）。已知篮球直径为<span class="math-rm">0.24m</span>，篮筐直径<var>AB</var>为<span class="math-rm">0.44m</span>，小锟在原来投篮位置往前移动距离<var>s</var>米（运动轨迹往右平移<var>s</var>），想要篮球经篮板反弹一次后不碰到篮筐直接进球，求<var>s</var>的取值范围。（前问已知：原轨迹<var>y</var>=-<span class="math-rm">0.4</span>(<var>x</var>-<span class="math-rm">2</span>)²+<span class="math-rm">3.3</span>，篮筐中心(<span class="math-rm">3</span>,<span class="math-rm">2.9</span>)）`,
         views: [
-          { id: 'zoom', label: '🔍 篮筐特写(<var>r</var>=0.12m)' },
-          { id: 'full', label: '🏀 全景轨迹' }
+          { id: 'zoom', label: ICON.zoom + ' 篮筐特写(<var>r</var>=0.12m)' },
+          { id: 'full', label: ICON.ball + ' 全景轨迹' }
         ],
         slider: {
           min: 0, max: 0.50, step: 0.01, val: () => sVal,
@@ -932,8 +1004,8 @@ __ANNOTATION_COMPONENTS_JS__
       q9_2_1: {
         stem: `<span class="stem-tag">第9题(2)①·深入探究</span>如图4，在四边形<var>ABCD</var>中，∠<var>ADC</var>=∠<var>ABC</var>=<span class="math-rm">90°</span>，<var>AD</var>=<var>CD</var>，对角线<var>AC</var>与<var>BD</var>交于点<var>O</var>。图4中存在多对相似三角形，如：△<var>AOB</var>∽△<var>DCO</var>，请按上述格式直接写出图中其余所有的相似三角形。`,
         views: [
-          { id: 'g1', label: '🎨 高亮第一组(3个)', syncStep: 3 },
-          { id: 'g2', label: '🎨 高亮第二组(3个)', syncStep: 4 }
+          { id: 'g1', label: ICON.palette + ' 高亮第一组(3个)', syncStep: 3 },
+          { id: 'g2', label: ICON.palette + ' 高亮第二组(3个)', syncStep: 4 }
         ],
         steps: [
           `①∵∠<var>ADC</var>=<span class="math-rm">90°</span>且<var>AD</var>=<var>CD</var>，∴△<var>ADC</var>为等腰直角三角形，∠<var>DAC</var>=∠<var>DCA</var>=<span class="math-rm">45°</span>；`,
@@ -958,7 +1030,7 @@ __ANNOTATION_COMPONENTS_JS__
       q9_3_0: {
         stem: `<span class="stem-tag">第9题(3)·动点探索</span>在(2)的四边形<var>ABCD</var>中有<span class="math-rm">3</span><var>OA</var>=<span class="math-rm">4</span><var>OC</var>，<var>P</var>为<var>BC</var>边上一动点，将△<var>ABP</var>沿<var>AP</var>翻折，点<var>B</var>对应点为<var>E</var>，射线<var>PE</var>交<var>AC</var>于点<var>F</var>，其中<var>AC</var>=<span class="math-rm">15</span>，<var>EF</var>=<span class="math-rm">5</span>，求线段<var>BP</var>的长。`,
         views: [
-          { id: 'full', label: '📐 全图动点探索' }
+          { id: 'full', label: ICON.angle + ' 全图动点探索' }
         ],
         slider: {
           min: 0.50, max: 8.50, step: 0.05, val: () => bpVal,
@@ -990,8 +1062,8 @@ __ANNOTATION_COMPONENTS_JS__
       q9_3_2: {
         stem: `<span class="stem-tag">第9题(3)②·情形2精讲</span>当点<var>E</var>在<var>PF</var>的延长线上（即<var>F</var>在<var>P</var>、<var>E</var>之间）时，<var>EF</var>=<span class="math-rm">5</span>，求<var>BP</var>的长并总结。`,
         views: [
-          { id: 'c2', label: '📐 情形2：<var>E</var>在<var>PF</var>延长线上' },
-          { id: 'c1', label: '📐 对比情形1：<var>E</var>在<var>PF</var>上' }
+          { id: 'c2', label: ICON.angle + ' 情形2：<var>E</var>在<var>PF</var>延长线上' },
+          { id: 'c1', label: ICON.angle + ' 对比情形1：<var>E</var>在<var>PF</var>上' }
         ],
         steps: [
           `①当点<var>E</var>在<var>PF</var>延长线上（<var>F</var>在<var>P</var>、<var>E</var>之间）时，仍有<var>AE</var>=<span class="math-rm">12</span>，<var>EF</var>=<span class="math-rm">5</span>，∠<var>AEF</var>=<span class="math-rm">90°</span>，∴<var>AF</var>=<span class="math-rm">13</span>，<var>CF</var>=<span class="math-rm">2</span>；`,
@@ -1144,7 +1216,7 @@ __ANNOTATION_COMPONENTS_JS__
 
     function renderSteps() {
       const steps = DATA[activeTab].steps;
-      stepDots.innerHTML = `<span>📖 讲解进度</span>` + steps.map((_, idx) => {
+      stepDots.innerHTML = `<span>${ICON.book} 讲解进度</span>` + steps.map((_, idx) => {
         const sNum = idx + 1;
         const cls = sNum === currentStep ? 'active' : (sNum < currentStep ? 'done' : '');
         return `<button class="step-dot ${cls}" data-step="${sNum}">${sNum}</button>`;
@@ -1239,7 +1311,7 @@ __ANNOTATION_COMPONENTS_JS__
     }
 
     /* 画布混排：中文宋体正体、字母变量 Times 斜体、数字/运算符 Times 正体 */
-    const CANVAS_SERIF = '"Times New Roman", "SimSun", "Songti SC", serif';
+    const CANVAS_SERIF = '"Times New Roman", "MPE Songti", "SimSun", "Songti SC", serif';
     function fontOf(px, italic, weight) {
       return `${weight || 'bold'}${italic ? ' italic' : ' '} ${px || 15}px ${CANVAS_SERIF}`;
     }
@@ -1696,7 +1768,7 @@ __ANNOTATION_COMPONENTS_JS__
     function syncFullscreenUI() {
       const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
       fsBtn.classList.toggle('fs-active', isFs);
-      fsBtn.textContent = isFs ? '✕ 退出全屏' : '⛶ 全屏';
+      fsBtn.innerHTML = isFs ? ICON.unfull + ' 退出全屏' : ICON.full + ' 全屏';
     }
 
     fsBtn.addEventListener('click', () => {
@@ -1739,7 +1811,7 @@ __ANNOTATION_COMPONENTS_JS__
       isCanvasExpanded = expanded;
       visualCard.classList.toggle('canvas-expanded', isCanvasExpanded);
       expandCanvasBtn.classList.toggle('active', isCanvasExpanded);
-      expandCanvasBtn.textContent = isCanvasExpanded ? '⤡ 退出大图' : '⤢ 大图';
+      expandCanvasBtn.innerHTML = isCanvasExpanded ? ICON.collapse + ' 退出大图' : ICON.expand + ' 大图';
       requestAnimationFrame(() => syncCanvasResolution());
     }
 
@@ -1866,7 +1938,7 @@ __ANNOTATION_COMPONENTS_JS__
       penCanvas.classList.toggle('enabled', penOn && inkSettings.tool !== 'cursor');
       $q('#inkToolbar').hidden = !penOn;
       $q('#pen').classList.toggle('pen-active', penOn);
-      $q('#pen').textContent = penOn ? '✏️ 退出批注' : '✏️ 批注';
+      $q('#pen').innerHTML = ICON.pen + (penOn ? ' 退出批注' : ' 批注');
       $q('#pen').setAttribute('aria-expanded', String(penOn));
       updateInkTools();
       redrawInk();
@@ -2076,7 +2148,7 @@ __ANNOTATION_COMPONENTS_JS__
           '<button type="button" class="qk-btn" data-qk="out" title="缩小">－</button>' +
           '<span class="qk-zoom-val" data-qk="zv">100%</span>' +
           '<button type="button" class="qk-btn" data-qk="in" title="放大">＋</button>' +
-          '<button type="button" class="qk-btn" data-qk="reset" title="复位视角">↺</button>' +
+          '<button type="button" class="qk-btn" data-qk="reset" title="复位视角">' + ICON.rotate + '</button>' +
         '</div>' +
         '<div class="qk-row" data-qk="paramrow">' +
           '<span class="qk-label" data-qk="plabel">参数</span>' +
@@ -2303,6 +2375,7 @@ __ANNOTATION_COMPONENTS_JS__
 
 out_html = (
     HTML_TEMPLATE
+    .replace("__EMBED_FONT_CSS__", embedded_font_css())
     .replace("__ORIG_INK_CSS__", ORIG_INK_CSS)
     .replace("__ANNOTATION_COMPONENTS_JS__", ANN_JS)
 )

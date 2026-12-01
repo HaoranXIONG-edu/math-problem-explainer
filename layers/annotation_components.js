@@ -860,7 +860,7 @@
       const head = document.createElement('div');
       head.className = 'ink-float-head';
       head.innerHTML =
-        '<div id="inkDrag" title="拖动批注窗" aria-label="拖动批注窗" tabindex="0"><span class="ink-grip" aria-hidden="true">⠿</span><span>课堂批注</span></div>' +
+        '<div id="inkDrag" title="拖动批注窗" aria-label="拖动批注窗" tabindex="0"><span class="ink-grip" aria-hidden="true"></span><span>课堂批注</span></div>' +
         '<button id="inkFold" type="button" title="收起为悬浮球" aria-label="收起为悬浮球">' + ACTION_ICONS.fold[1] + '</button>' +
         '<button id="inkExit" type="button" title="退出批注" aria-label="退出批注">' + ACTION_ICONS.exit[1] + '</button>';
       tb.prepend(head);
@@ -1000,7 +1000,7 @@
     const penBtn = document.getElementById('pen');
     if (penBtn && !penBtn.dataset.styled) {
       penBtn.dataset.styled = '1';
-      if (!getPenOn()) penBtn.textContent = '✏️ 批注';
+      if (!getPenOn()) penBtn.textContent = '批注';
     }
 
     const tb = document.getElementById('inkToolbar');
@@ -1551,7 +1551,7 @@
                 ${COLORS.map(c => `<button type="button" class="swatch-btn" data-demo-color="${c.hex}" style="background:${c.hex}" title="${c.label}"></button>`).join('')}
               </div>
             </div>
-            <div class="ink-demo-drag" id="demoDrag" title="按住拖动批注工具栏位置" aria-label="拖动批注工具栏">⠿</div>
+            <div class="ink-demo-drag" id="demoDrag" title="按住拖动批注工具栏位置" aria-label="拖动批注工具栏"></div>
             ${TOOLS.map(t => `<button type="button" class="ink-btn${t.hasSubMenu ? ' has-caret' : ''}" data-demo-tool="${t.id}" title="${t.tip}">${t.icon}${t.hasSubMenu ? ACTION_ICONS.caret : ''}</button>`).join('')}
             <div class="ink-demo-sep"></div>
             <button type="button" class="ink-btn" id="demoUndo" title="${ACTION_ICONS.undo[0]}">${ACTION_ICONS.undo[1]}</button>

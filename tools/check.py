@@ -67,9 +67,7 @@ def check_reproducible(do_build: bool) -> None:
             dst = tmp / "examples" / "20261127_q7_q9" / name
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-        (tmp / "layers").mkdir(exist_ok=True)
-        for name in ("annotation_components.js", "ink_floating.css"):
-            shutil.copy2(ROOT / "layers" / name, tmp / "layers" / name)
+        shutil.copytree(ROOT / "layers", tmp / "layers", dirs_exist_ok=True)
 
         proc = run([sys.executable, str(tmp / "examples" / "20261127_q7_q9" / "build_explainer.py")])
         if proc.returncode != 0:
@@ -106,10 +104,19 @@ def check_single_file(html: str) -> None:
     # 构建时按 @demo-only 标记裁掉独立预览演示组件（STANDALONE_INK_CSS + createInteractiveDemo）
     size_kb = len(html.encode("utf-8")) / 1024
     record(
-        "单文件体积（<175KB，演示组件已裁）",
-        size_kb < 175 and "STANDALONE_INK_CSS" not in html and "function createInteractiveDemo" not in html,
-        f"{size_kb:.1f}KB",
+        "单文件体积（内嵌字体后 <3.6MB，演示组件已裁）",
+        size_kb < 3600 and "STANDALONE_INK_CSS" not in html and "function createInteractiveDemo" not in html,
+        f"{size_kb:.0f}KB",
     )
+    record(
+        "字体：宋体子集已内嵌（2 个字重）",
+        html.count("@font-face") == 2
+        and "data:font/woff2;base64," in html
+        and 'font-family: "MPE Songti"' in html,
+        f"{html.count('@font-face')} 个 @font-face",
+    )
+    external_font = re.findall(r"url\((?!data:)[^)]*\.(?:woff2?|ttf|otf)\)", html, re.I)
+    record("字体：无外部字体文件", not external_font, str(external_font[:2]))
 
 
 # --------------------------------------------------------------------------- #
@@ -138,15 +145,15 @@ def check_js_syntax(html: str) -> None:
 # --------------------------------------------------------------------------- #
 # 5. 字体与数学排版规范（对齐全局 AGENTS.md）
 # --------------------------------------------------------------------------- #
-SERIF_STACK = '"Times New Roman", "SimSun", "Songti SC"'
+SERIF_STACK_HINTS = ('"Times New Roman"', "MPE Songti")
 
 
 def check_typography(html: str) -> None:
     body_rule = re.search(r"html,\s*body\s*\{(.*?)\}", html, re.S)
     css = body_rule.group(1) if body_rule else ""
     record(
-        "字体：正文 Times + 宋体（无黑体）",
-        SERIF_STACK in css and "PingFang" not in css and "YaHei" not in css,
+        "字体：正文 Times + 内嵌宋体（无黑体）",
+        all(h in css for h in SERIF_STACK_HINTS) and "PingFang" not in css and "YaHei" not in css,
         "body 字体栈缺失或仍含黑体",
     )
     record(
@@ -178,6 +185,34 @@ def check_typography(html: str) -> None:
 
     ok_slang = all(w not in plain for w in ("秒杀", "秒得", "秒解", "大招"))
     record("用语：无口语化禁词", ok_slang)
+
+
+def check_font_coverage(html: str) -> None:
+    """可选：装了 fontTools 时，验证内嵌子集覆盖页面全部非 ASCII 字符。"""
+    try:
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        record("字体：子集覆盖页面用字", True, "未安装 fontTools，跳过（可选检查）")
+        return
+    visible = re.sub(r"<script[^>]*>.*?</script>", "", html, flags=re.S | re.I)
+    visible = re.sub(r"<style[^>]*>.*?</style>", "", visible, flags=re.S | re.I)
+    visible = re.sub(r"<!--.*?-->", "", visible, flags=re.S)
+    text = re.sub(r"<[^>]+>", "", visible)
+    chars = {c for c in text if ord(c) > 0x7F and not c.isspace()}
+    problems = []
+    for name in ("mpe-songti-regular.woff2", "mpe-songti-bold.woff2"):
+        path = ROOT / "layers" / "fonts" / name
+        if not path.exists():
+            problems.append(f"缺少 {name}")
+            continue
+        font = TTFont(str(path))
+        cmap = set()
+        for table in font["cmap"].tables:
+            cmap |= set(table.cmap.keys())
+        missing = sorted(c for c in chars if ord(c) not in cmap)
+        if missing:
+            problems.append(f"{name} 缺 {len(missing)} 字：{''.join(missing[:10])}")
+    record("字体：子集覆盖页面用字", not problems, "; ".join(problems)[:220])
 
 
 # --------------------------------------------------------------------------- #
@@ -294,6 +329,8 @@ window.addEventListener('load', () => {
           canvas: [c.width, c.height],
           scene: typeof SCENE !== 'undefined' ? [SCENE.w, SCENE.h, SCENE.s, SCENE.dpr] : null,
           fonts: {
+            loaded: document.fonts.check('16px "MPE Songti"'),
+            faces: document.fonts.size,
             body: getComputedStyle(document.body).fontFamily,
             varItalic: document.querySelector('.board-line var, #boardLines var') ? getComputedStyle(document.querySelector('.board-line var, #boardLines var')).fontStyle : 'none'
           },
@@ -342,7 +379,8 @@ window.addEventListener('load', () => {
         and data["dock"][0] > 380 and 50 <= data["dock"][1] <= 90   # 单排横条，未被裁成空白条
         and data["dockToolInside"]
         and data["submenu"][1] > 20 and data["submenu"][0] > 200    # 二级调色菜单正常弹出
-        and "SimSun" in data["fonts"]["body"] and "Times New Roman" in data["fonts"]["body"]
+        and "MPE Songti" in data["fonts"]["body"] and "Times New Roman" in data["fonts"]["body"]
+        and data["fonts"]["loaded"] and data["fonts"]["faces"] >= 2              # 内嵌宋体已加载
         and data["fonts"]["varItalic"] == "italic"                   # 变量必须斜体
         # 批注模式下页面控件仍可点（不被 #penLayer 吞掉）
         and all(v == "ok" for v in data["reach"].values())
@@ -362,6 +400,7 @@ window.addEventListener('load', () => {
         f"批注中控件可达 {sum(1 for v in data['reach'].values() if v == 'ok')}/{len(data['reach'])}，"
         f"坞内翻页 {data['dockStep'][0]}→{data['dockStep'][1]}，"
         f"坞内调节 缩放{data['quick']['zoom']}/滑块{data['quick']['slider']}/预设{data['quick']['preset']}，"
+        f"内嵌字体 {'已加载' if data['fonts']['loaded'] else '未加载'}，"
         f"console error {len(data['errors'])} 条"
     )
     if data["errors"]:
@@ -386,6 +425,7 @@ def main() -> int:
     check_single_file(html)
     check_js_syntax(html)
     check_typography(html)
+    check_font_coverage(html)
     check_features(html)
     if not args.no_browser:
         check_browser(html)
