@@ -319,8 +319,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-radius: 14px;
       padding: 14px 16px;
       box-shadow: 0 4px 18px rgba(15,23,42,0.04);
-      position: sticky;
-      top: 14px;
+      /* 不能用 position: sticky：sticky 元素会自建层叠上下文，
+         使图区控件被困在该上下文内，无法抬到全屏批注层（z:900）之上。 */
       display: flex;
       flex-direction: column;
       min-height: 0;
@@ -491,6 +491,59 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     #penLayer.visible { display: block; }
     #penLayer.enabled { pointer-events: auto; }
     body #inkToolbar, body #inkToolbar.ink-floating, #inkBubble { z-index: 950 !important; }
+
+    /* ===== 批注层（#penLayer z:900）之上仍需可点击的讲评控件 =====
+       批注时整页被透明批注画布覆盖，若不抬高层级，老师“边写边翻页/拖滑块/切视图”
+       全部会被吞成笔迹。只抬“控件条”，板书文字与图形区保持可批注。 */
+    .topbar,
+    .ctrl-pill-bar,
+    .visual-header,
+    .sim-bar {
+      position: relative;
+      z-index: 940;
+    }
+    /* 批注坞内置翻页按钮（触摸屏/翻页笔之外的兜底入口） */
+    html body #inkToolbar.ink-floating #inkPrevStep,
+    html body #inkToolbar.ink-floating #inkNextStep {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    html body #inkToolbar.ink-floating #inkPrevStep svg,
+    html body #inkToolbar.ink-floating #inkNextStep svg { width: 20px; height: 20px; }
+
+    /* ===== 矮屏（1366×768 一体机/笔记本）紧凑模式：整页一屏放下，无需滚动 ===== */
+    @media (max-height: 840px) {
+      .page-wrap { padding: 8px 14px 12px; }
+      .stem-card { padding: 10px 14px; margin-bottom: 10px; line-height: 1.5; }
+      .board-card { min-height: calc(100vh - 196px); padding: 10px 16px 14px; }
+      .visual-card { padding: 10px 12px; }
+      .stage-grid { gap: 12px; }
+      /* 矮屏上批注坞缩小一档，尽量少遮挡板书 */
+      html body #inkToolbar.ink-floating { padding: 5px 8px !important; min-height: 50px; gap: 5px; }
+      html body #inkToolbar.ink-floating #inkDrag { width: 22px !important; height: 36px !important; }
+      html body #inkToolbar.ink-floating [data-ink-tool],
+      html body #inkToolbar.ink-floating #inkUndo,
+      html body #inkToolbar.ink-floating #inkRedo,
+      html body #inkToolbar.ink-floating #inkClear,
+      html body #inkToolbar.ink-floating #inkPrevStep,
+      html body #inkToolbar.ink-floating #inkNextStep {
+        width: 38px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        border-radius: 10px !important;
+      }
+      html body #inkToolbar.ink-floating [data-ink-tool="pen"],
+      html body #inkToolbar.ink-floating [data-ink-tool="highlight"],
+      html body #inkToolbar.ink-floating [data-ink-tool="shape"] { width: 44px !important; }
+      html body #inkToolbar.ink-floating .ink-float-head button { width: 26px; height: 26px; }
+      html body #inkToolbar.ink-floating [data-ink-tool] > svg:first-child,
+      html body #inkToolbar.ink-floating #inkUndo svg,
+      html body #inkToolbar.ink-floating #inkRedo svg,
+      html body #inkToolbar.ink-floating #inkClear svg { width: 19px !important; height: 19px !important; }
+    }
     __ORIG_INK_CSS__
 
     /* ================= 批注悬浮坞：工具条皮肤与二级菜单布局兜底 =================
@@ -1866,6 +1919,27 @@ __ANNOTATION_COMPONENTS_JS__
       bubble.setAttribute('aria-label', '展开批注工具');
       bubble.innerHTML = window.InkAnnotationLayer.ACTION_ICONS.bubble;
       document.body.append(bubble);
+
+      /* 批注时整页被批注画布覆盖，翻页按钮若只留在页面里会被吞成笔迹；
+         这里在批注坞内置“上一步/下一步”，触摸屏上一只手就能边写边翻页。 */
+      const undoGroup = $q('#inkUndo')?.parentElement;
+      if (undoGroup && !$q('#inkPrevStep')) {
+        const makeStepBtn = (id, label, path) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.id = id;
+          b.title = label;
+          b.setAttribute('aria-label', label);
+          b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+          return b;
+        };
+        const stepPrev = makeStepBtn('inkPrevStep', '上一步（← 键）', 'M15 6l-6 6 6 6');
+        const stepNext = makeStepBtn('inkNextStep', '下一步（→ 键）', 'M9 6l6 6-6 6');
+        stepPrev.addEventListener('click', (e) => { e.stopPropagation(); advanceStep(-1); });
+        stepNext.addEventListener('click', (e) => { e.stopPropagation(); advanceStep(1); });
+        undoGroup.insertBefore(stepNext, undoGroup.firstChild);
+        undoGroup.insertBefore(stepPrev, undoGroup.firstChild);
+      }
 
       let folded = false, moved = false, drag = null;
       const bottomLimit = () => window.innerHeight - 16;

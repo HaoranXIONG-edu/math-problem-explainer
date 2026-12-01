@@ -197,6 +197,23 @@ window.addEventListener('load', () => {
     setTimeout(() => {
       document.querySelector('[data-ink-tool="pen"]').click();
       setTimeout(() => {
+        const hitId = (sel) => {
+          const el = document.querySelector(sel);
+          if (!el) return 'missing';
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2));
+          return top && (el === top || el.contains(top)) ? 'ok' : 'blocked';
+        };
+        const reach = {
+          next: hitId('#nextBtn'),
+          slider: hitId('#paramRange'),
+          zoom: hitId('#zoomInBtn'),
+          tab: hitId('.tab-btn[data-tab="q9_1"]'),
+          dockNext: hitId('#inkNextStep')
+        };
+        const before = document.getElementById('boardLines').children.length;
+        document.getElementById('inkPrevStep').click();   // 批注坞翻页按钮：6 -> 5 行
+        const after = document.getElementById('boardLines').children.length;
         const lines = document.getElementById('boardLines').children.length;
         const c = document.getElementById('canvas');
         const layer = document.getElementById('penLayer');
@@ -206,6 +223,7 @@ window.addEventListener('load', () => {
         const toolBtn = tb.querySelector('[data-ink-tool="pen"]');
         const tbr = toolBtn.getBoundingClientRect();
         document.title = 'PROBE:' + JSON.stringify({
+          reach, dockStep: [before, after],
           penOn: layer.classList.contains('visible'),
           penToolbar: !!document.getElementById('inkToolbar').offsetHeight,
           dock: [Math.round(tr.width), Math.round(tr.height)],
@@ -260,6 +278,9 @@ window.addEventListener('load', () => {
         and data["dock"][0] > 380 and 50 <= data["dock"][1] <= 90   # 单排横条，未被裁成空白条
         and data["dockToolInside"]
         and data["submenu"][1] > 20 and data["submenu"][0] > 200    # 二级调色菜单正常弹出
+        # 批注模式下页面控件仍可点（不被 #penLayer 吞掉）
+        and all(v == "ok" for v in data["reach"].values())
+        and data["dockStep"][1] == data["dockStep"][0] - 1            # 批注坞“上一步”生效
         and fill >= 0.98          # 页面纵向铺满视口，不留大片空白
         and data["cardH"] >= data["innerH"] * 0.6
     )
@@ -268,6 +289,8 @@ window.addEventListener('load', () => {
         f"页面/视口高 {data['docH']}/{data['innerH']}（{fill:.0%}），"
         f"板书卡 {data['cardH']:.0f}px，批注坞 {data['dock'][0]}×{data['dock'][1]}，"
         f"调色菜单 {data['submenu'][0]}×{data['submenu'][1]}，"
+        f"批注中控件可达 {sum(1 for v in data['reach'].values() if v == 'ok')}/{len(data['reach'])}，"
+        f"坞内翻页 {data['dockStep'][0]}→{data['dockStep'][1]}，"
         f"console error {len(data['errors'])} 条"
     )
     if data["errors"]:

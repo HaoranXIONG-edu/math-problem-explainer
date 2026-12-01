@@ -35,7 +35,13 @@ description: Use this skill whenever the user asks to create an HTML explanation
 - **黑板批注与尺规作图工具**：必须内联 `math-interactive-courseware/layers/annotation_components.js`（`InkAnnotationLayer`），在顶栏提供 `✏️ 批注` 开关，挂载全屏透明批注画布 `#inkOverlay`（**默认 `display: none`**，仅开启批注时显示），支持触控穿透、平滑画笔（含虚线）、荧光笔、8 种几何作图工具、橡皮擦与分 Tab 独立笔迹存储；初始化时**必须先渲染主体页面再 `try/catch` 挂载 `InkAnnotationLayer`**，且不重复绑定工具栏事件。
   - **悬浮坞皮肤必须由宿主页兜底**：批注库只装配 DOM 与笔迹，工具条的 flex 布局、按钮皮肤、`#inkSubMenu` 二级菜单定位都要在模板 CSS 中显式给出。缺 `display:flex` 会导致按钮竖向堆叠后被库内 `max-height:64px` 裁成一条**空白圆角条**；缺 `#inkSubMenu{position:absolute}` 会让调色板面板变成普通块并撑爆工具条。模板已内置这套兜底样式，迁移到新页面时必须一并带走。
   - **皮肤唯一**：统一用“紧凑横排工具条（单排、约 580~640px 宽、高 60px）+ 点击画笔/荧光笔/作图按钮弹出二级胶囊菜单”的方案；**禁止再叠加库内 `ink-simple` 竖排小轨道类**（两套皮肤的 `!important`/`max-height` 互相压制，是“空白圆角条”的根本原因）。
-  - **交付断言**：`tools/check.py` 会实际点开批注，校验工具条尺寸（宽>380、高 50~90 单排）、工具按钮在条内、二级菜单可弹出。
+  - **交付断言**：`tools/check.py` 会实际点开批注，校验工具条尺寸（宽>380、高 50~90 单排）、工具按钮在条内、二级菜单可弹出、**批注模式下页面控件仍可点**。
+  - **层叠顺序铁律（批注时仍要能翻页/拖滑块）**：
+    - `#penLayer` 全屏批注画布固定在 `z-index:900`，且 `pointer-events:auto` 时会吞掉整页点击；
+    - 顶栏、板书控制条、图区工具栏、滑块区必须 `position:relative; z-index:940`（高于批注层、低于批注坞 950），否则老师“边写边翻页/边拖滑块”全部变成笔迹；
+    - **图区卡片严禁 `position: sticky`**：sticky 会自建层叠上下文，子元素再高的 z-index 也抬不到批注层之上——需要粘性布局时改为给控件单独加 `position:fixed` 或放弃 sticky；
+    - 批注坞必须内置 `上一步 / 下一步` 按钮（触摸屏/一体机的主要翻页入口，不依赖键盘）。
+  - **矮屏紧凑模式**：`@media (max-height:840px)` 下收紧内边距与最小高度、把批注坞按钮降到 38px，保证 1366×768 一体机一屏放下、少遮挡板书。
 
 ### 2. 动点、参数与自由缩放平移规范（先动态展示，再自由放大精讲）
 - 凡涉及**动点（如点 $P$ 运动）、参数平移（如前移 $s$）、碰撞反弹、翻折变化**的题目：
